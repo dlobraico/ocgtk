@@ -23,7 +23,13 @@ CAMLexport CAMLprim value ml_g_menu_item_new(value arg1, value arg2)
 CAMLparam2(arg1, arg2);
 
 GMenuItem *obj = g_menu_item_new(String_option_val(arg1), String_option_val(arg2));
-if (obj) g_object_ref_sink(obj);
+/* score-library-eqr: g_menu_item_new is transfer-full and GMenuItem is NOT
+ * GInitiallyUnowned -- the return is already a single owned, non-floating
+ * reference, so the generator boilerplate g_object_ref_sink here added a
+ * second reference nothing ever dropped (bounded leak per attach). Same
+ * class as ml_memory_texture_gen.c's T5 fix; gir_gen now gates ref_sink
+ * on the ctor return transfer, so regeneration converges -- until then,
+ * re-apply this removal on any vendor re-sync (docs/dev-notes.md). */
 
 CAMLreturn(Val_GMenuItem(obj));
 }

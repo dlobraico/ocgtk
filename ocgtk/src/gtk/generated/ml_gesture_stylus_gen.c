@@ -22,7 +22,13 @@ CAMLexport CAMLprim value ml_gtk_gesture_stylus_new(value unit)
 CAMLparam1(unit);
 
 GtkGestureStylus *obj = gtk_gesture_stylus_new();
-if (obj) g_object_ref_sink(obj);
+/* score-library-eqr: gtk_gesture_stylus_new is transfer-full and GtkGestureStylus is NOT
+ * GInitiallyUnowned -- the return is already a single owned, non-floating
+ * reference, so the generator boilerplate g_object_ref_sink here added a
+ * second reference nothing ever dropped (bounded leak per attach). Same
+ * class as ml_memory_texture_gen.c's T5 fix; gir_gen now gates ref_sink
+ * on the ctor return transfer, so regeneration converges -- until then,
+ * re-apply this removal on any vendor re-sync (docs/dev-notes.md). */
 
 CAMLreturn(Val_GtkGestureStylus(obj));
 }
