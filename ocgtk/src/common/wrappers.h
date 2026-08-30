@@ -44,15 +44,32 @@
 /* Finalizer re-entry guard                                             */
 /* ==================================================================== */
 
-/* Non-zero while a GObject wrapper's custom-block finalizer is inside
- * g_object_unref, i.e. while the OCaml collector may be provoking a GTK
- * dispose. Dispose emits signals (`destroy` on every GtkWidget, `notify::`
- * on whatever it clears), and any of those that reaches a closure this
- * binding created would land in ml_closure_marshal, which allocates an argv
- * record and calls back into OCaml -- from inside a collection. That is not
- * something the runtime supports: measured, a destroy handler that allocates
- * a couple of hundred words segfaults. The marshaller reads this counter and
- * drops such an emission instead.
+/* Non-zero while one of this binding's custom-block finalizers is releasing a
+ * C resource that can drop the last reference to a GObject, i.e. while the
+ * OCaml collector may be provoking a GTK dispose. Dispose emits signals
+ * (`destroy` on every GtkWidget, `notify::` on whatever it clears), and any of
+ * those that reaches a closure this binding created would land in
+ * ml_closure_marshal, which allocates an argv record and calls back into OCaml
+ * -- from inside a collection. That is not something the runtime supports:
+ * measured, a destroy handler that allocates a couple of hundred words
+ * segfaults. The marshaller reads this counter and drops such an emission
+ * instead.
+ *
+ * THREE finalizers hold it, not one, because three of them can reach
+ * g_object_unref:
+ *
+ *   finalize_gobject   (wrappers.c) -- the obvious one, its own g_object_unref.
+ *   finalize_gvalue    (ml_gobject.c) -- g_value_unset on an object-typed
+ *                      GValue IS a g_object_unref, and ml_g_object_get_property
+ *                      hands OCaml a GValue holding a strong reference, so a
+ *                      GValue routinely outlives every wrapper for the object
+ *                      it holds.
+ *   finalize_gir_record (wrappers.c) -- g_boxed_free runs the boxed type's own
+ *                      free function, which for several types releases object
+ *                      references.
+ *
+ * Guarding only the first left the crash reachable by two other routes with
+ * the counter at zero.
  *
  * A counter rather than a flag because one collection finalizes many
  * wrappers and a dispose can drop the last reference to another wrapped

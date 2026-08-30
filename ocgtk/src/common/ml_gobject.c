@@ -177,7 +177,18 @@ static void finalize_gvalue(value val)
     ml_gvalue *mlgv = (ml_gvalue *)Data_custom_val(val);
     /* Only unset if the GValue has been initialized */
     if (mlgv->initialized) {
+        /* g_value_unset on an object-typed GValue IS a g_object_unref, and it
+         * can be the last one: ml_g_object_get_property fills an OCaml-held
+         * GValue and g_object_get_property takes a strong reference, so a
+         * GValue routinely outlives every wrapper for the object it holds
+         * (bonsai_gtk reads properties through a GValue for exactly that
+         * reason). Boxed and variant GValues reach arbitrary free functions
+         * the same way. So this takes the same counter as finalize_gobject:
+         * whatever dispose it provokes emits signals, and ml_closure_marshal
+         * must refuse them for the duration. */
+        ocgtk_gobject_finalizer_depth++;
         g_value_unset(&mlgv->gvalue);
+        ocgtk_gobject_finalizer_depth--;
         mlgv->initialized = 0;
     }
 }

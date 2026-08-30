@@ -26,15 +26,26 @@
     wrapper's disposal depend on a main loop actually iterating, which would
     leak in every program (and every test here) that has none.
 
-    The last case is the control: the same widget, the same handler, destroyed
-    by hand rather than by the collector. That one must still fire — the fix is
-    scoped to finalization and must not silence ordinary emissions. *)
+    Three finalizers can reach [g_object_unref], not one, and all three hold
+    the counter: [finalize_gobject]'s own unref, [finalize_gvalue]'s
+    [g_value_unset] (an object-typed GValue owns a strong reference, and
+    [ml_g_object_get_property] hands OCaml one routinely), and
+    [finalize_gir_record]'s [g_boxed_free] (a boxed type's free function is
+    arbitrary C and several release object references). The GValue route has
+    its own cases below, because it was reachable with the counter at zero
+    when only [finalize_gobject] held it.
+
+    The controls are the last two: the same widget, the same handler,
+    destroyed by hand rather than by the collector. Those must still fire —
+    the fix is scoped to finalization and must not silence ordinary
+    emissions. *)
 
 open Alcotest
 open Ocgtk_gtk.Gtk
 module Widget = Wrappers.Widget
 module Overlay = Wrappers.Overlay
 module Label = Wrappers.Label
+module Box = Wrappers.Box
 
 let require_gtk = Gtk_test_helpers.require_gtk
 
@@ -66,7 +77,13 @@ let test_counting_handler () =
   let fired = ref 0 in
   build_and_drop 10 ~callback:(fun () -> incr fired);
   Gc.full_major ();
-  check bool "process survived ten finalized widgets" true true
+  check bool "process survived ten finalized widgets" true true;
+  (* The contract, not just survival: before the fix this handler DID run,
+     ten times out of ten (it is the shape that happened to be safe). Zero is
+     what "the emission is dropped" means, and a future fix that runs the
+     handler some other unsafe way would pass the survival check and fail
+     this one. *)
+  check int "no handler ran during finalization" 0 !fired
 
 (* The crash. Ten widgets, each with a [destroy] handler that allocates, all
    finalized by one [Gc.full_major]. Before the fix this is a SIGSEGV inside
@@ -77,18 +94,75 @@ let test_allocating_handler () =
       incr fired;
       ignore (burn_heap 200 : int));
   Gc.full_major ();
-  check bool "process survived ten allocating destroy handlers" true true
+  check bool "process survived ten allocating destroy handlers" true true;
+  check int "no handler ran during finalization" 0 !fired
 
 (* Nested: the handler itself collects. Before the fix this is the same crash
    one level deeper; it is kept separate because a fix that merely postponed
    the callback (rather than refusing it) would pass the case above and fail
    this one. *)
 let test_handler_that_collects () =
+  let fired = ref 0 in
   build_and_drop 10 ~callback:(fun () ->
+      incr fired;
       ignore (burn_heap 50 : int);
       Gc.full_major ());
   Gc.full_major ();
-  check bool "process survived a destroy handler that collects" true true
+  check bool "process survived a destroy handler that collects" true true;
+  check int "no handler ran during finalization" 0 !fired
+
+(* ------------------------------------------------------------------ *)
+(* The second route to the same crash: a GValue holding the last reference.
+
+   finalize_gvalue calls g_value_unset, which on an object-typed GValue is a
+   g_object_unref. Nothing about that is exotic -- Gobject.Property.get_value
+   fills an OCaml-held GValue and g_object_get_property takes a strong
+   reference, which is exactly how a consumer reads a property the binding
+   does not expose -- and the GValue's custom block can easily outlive every
+   wrapper for the object inside it.
+
+   Reaching it deterministically takes two collections. The first finalizes
+   the widget wrappers while the GValues still hold their references, so
+   nothing is disposed yet; only then are the GValues themselves dropped, so
+   the LAST unref is guaranteed to be finalize_gvalue's rather than
+   finalize_gobject's (which was already guarded, and would mask the bug). *)
+
+let widget_gtype = lazy (Gobject.Type.from_name "GtkWidget")
+
+(* Park a labelled child, with an allocating [destroy] handler, inside a
+   GValue and let every widget wrapper go. *)
+let child_parked_in_a_gvalue ~fired =
+  let child = Label.new_ (Some "parked") in
+  ignore
+    (Widget.on_destroy
+       (child :> Widget.t)
+       ~callback:(fun () ->
+         incr fired;
+         ignore (burn_heap 200 : int))
+      : Gobject.Signal.handler_id);
+  let box = Box.new_ `VERTICAL 0 in
+  Box.append box (child :> Widget.t);
+  let gv = Gobject.Value.create (Lazy.force widget_gtype) in
+  Gobject.Value.set_object gv (Some (child :> Widget.t));
+  (* The box keeps no claim on it, so the GValue is the only owner left once
+     the wrappers are gone. *)
+  Box.remove box (child :> Widget.t);
+  gv
+
+let test_gvalue_holding_the_last_reference () =
+  let fired = ref 0 in
+  (let gvalues = List.init 10 (fun _ -> child_parked_in_a_gvalue ~fired) in
+   (* Widget wrappers only: the GValues are still live and still own the
+      labels, so this collection disposes nothing. *)
+   Gc.full_major ();
+   Gc.full_major ();
+   ignore (Sys.opaque_identity gvalues));
+  (* Now the GValues go, and finalize_gvalue does the last unref. Without the
+     counter on that path, this is the segfault. *)
+  Gc.full_major ();
+  Gc.full_major ();
+  check bool "process survived ten GValue-owned disposals" true true;
+  check int "no handler ran during GValue finalization" 0 !fired
 
 (* The control, and the half of the contract that is about *not* over-reaching:
    the same signal on the same widget kind, emitted by hand on a widget the
@@ -136,6 +210,8 @@ let () =
             (require_gtk test_allocating_handler);
           test_case "destroy handler that collects" `Quick
             (require_gtk test_handler_that_collects);
+          test_case "GValue holding the last reference" `Quick
+            (require_gtk test_gvalue_holding_the_last_reference);
           test_case "hand-emitted destroy still fires" `Quick
             (require_gtk test_explicit_destroy_still_fires);
           test_case "emissions after a collection still fire" `Quick

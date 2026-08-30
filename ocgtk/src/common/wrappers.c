@@ -24,6 +24,11 @@
 #include "wrappers.h"
 #include "value_kinds.h"
 
+/* See wrappers.h. Non-zero while any of this file's (and ml_gobject.c's)
+   custom-block finalizers is releasing a C resource that can drop the last
+   reference to a GObject. */
+OCGTK_THREAD_LOCAL int ocgtk_gobject_finalizer_depth = 0;
+
 /* ==================================================================== */
 /* GIR record helpers                                                   */
 /* ==================================================================== */
@@ -43,7 +48,15 @@ static void finalize_gir_record(value v) {
     gir_record_box *box = (gir_record_box*)Data_custom_val(v);
     if (box->ptr == NULL) return;
     if (box->type != 0 && G_TYPE_IS_BOXED(box->type)) {
+        /* A boxed type's free function is arbitrary C, and some of them
+         * release GObject references: PangoItem's drops its PangoFont,
+         * GtkTreeRowReference detaches from a model. Any of those can be the
+         * last reference and provoke exactly the dispose-emits-a-signal crash
+         * finalize_gobject below guards against, so it takes the same
+         * counter. (g_free cannot run user code and does not need it.) */
+        ocgtk_gobject_finalizer_depth++;
         g_boxed_free(box->type, box->ptr);
+        ocgtk_gobject_finalizer_depth--;
     } else {
         g_free(box->ptr);
     }
@@ -104,8 +117,6 @@ CAMLexport const void *ml_gir_record_ptr_val(value v, const char *type_name) {
 /* GObject helpers with automatic reference counting                    */
 /* ==================================================================== */
 
-/* See wrappers.h. Non-zero only between the two statements below. */
-OCGTK_THREAD_LOCAL int ocgtk_gobject_finalizer_depth = 0;
 
 static void finalize_gobject(value v) {
     void *ptr = *((void**)Data_custom_val(v));
