@@ -20,9 +20,9 @@
     expected to reason about, so the binding has to make both safe.
 
     The fix makes [ml_closure_marshal] refuse to call back into OCaml while a
-    finalizer is inside [g_object_unref], dropping the emission with a
-    [g_warning] instead. It cannot run the handler safely, and the alternative
-    — deferring the finalizer's unref to a [g_idle_add] — would make every
+    finalizer is inside [g_object_unref], dropping the emission and saying so
+    once per process. It cannot run the handler safely, and the alternative —
+    deferring the finalizer's unref to a [g_idle_add] — would make every
     wrapper's disposal depend on a main loop actually iterating, which would
     leak in every program (and every test here) that has none.
 

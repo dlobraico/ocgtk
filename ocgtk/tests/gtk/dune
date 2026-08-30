@@ -143,3 +143,16 @@
    -I%{project_root}/src/common
    (:include %{project_root}/src/gtk/cflag-gtk4.sexp)))
  (libraries ocgtk.gtk ocgtk.pango ocgtk.common alcotest gtk_test_helpers))
+
+; The dropped-emission report must not be fatal under G_DEBUG=fatal-warnings,
+; which is standard in GTK's own CI and common in downstream harnesses. Before
+; it was rate-limited to one G_LOG_LEVEL_MESSAGE, every dropped emission was a
+; g_warning, and this invocation aborted (exit 134, core dumped) on programs
+; that ran correctly before the guard existed. Same binary, one env var.
+(rule
+ (alias runtest)
+ (action
+  (setenv
+   G_DEBUG
+   fatal-warnings
+   (run %{exe:test_dispose_reentry.exe}))))

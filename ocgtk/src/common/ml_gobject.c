@@ -746,6 +746,46 @@ static void ml_closure_invalidate(gpointer data, GClosure *closure)
     caml_remove_global_root((value*)&closure->data);
 }
 
+/* Say once per process that emissions reached from a finalizer are being
+ * dropped, then keep quiet.
+ *
+ * Two reasons this is not a g_warning per occurrence. It is not rare: a
+ * long-running UI collects discarded widgets continuously and `notify::`
+ * handlers are everywhere in a two-way-bound tree, so ~300 bytes of stderr
+ * per dropped emission is a flood, not a diagnostic (ten per case in
+ * tests/gtk/test_dispose_reentry.ml alone). And G_DEBUG=fatal-warnings --
+ * standard in GTK's own CI and common in downstream test harnesses -- makes
+ * every g_warning an abort, which would kill programs that were fine before
+ * this guard existed: a NON-allocating dispose-time handler used to run
+ * safely and now merely stops running, and turning that into a crash trades
+ * one failure mode for a worse one.
+ *
+ * So: G_LOG_LEVEL_MESSAGE once, which the default handler prints and which
+ * neither G_DEBUG=fatal-warnings (WARNING and CRITICAL) nor the usual
+ * g_log_set_always_fatal(G_LOG_LEVEL_WARNING) makes fatal; then
+ * G_LOG_LEVEL_DEBUG, which G_MESSAGES_DEBUG=all turns back on for anyone
+ * chasing a specific signal. */
+static void ocgtk_report_dropped_emission(const char *signal_name)
+{
+    static gsize told = 0;
+    if (g_once_init_enter(&told)) {
+        g_log(G_LOG_DOMAIN, G_LOG_LEVEL_MESSAGE,
+              "ocgtk: dropping a \"%s\" emission that reached an OCaml "
+              "handler from inside a GObject finalizer -- the handler cannot "
+              "run while the collector is on the stack. Do not connect "
+              "handlers to signals an object's dispose emits, or disconnect "
+              "them before the object becomes collectable. Later drops are "
+              "logged at debug level; G_MESSAGES_DEBUG=all shows them.",
+              signal_name);
+        g_once_init_leave(&told, 1);
+    } else {
+        g_log(G_LOG_DOMAIN, G_LOG_LEVEL_DEBUG,
+              "ocgtk: dropping a \"%s\" emission reached from a GObject "
+              "finalizer",
+              signal_name);
+    }
+}
+
 /* Marshaller that invokes OCaml callback */
 static void ml_closure_marshal(GClosure *closure,
                                  GValue *return_value,
@@ -768,21 +808,37 @@ static void ml_closure_marshal(GClosure *closure,
      * the `notify::`s dispose fires while clearing properties. A handler on
      * such a signal is unreachable by construction once its object is being
      * collected, so nothing that could observe the result is still alive; the
-     * warning is for the developer who connected it. Emissions on live
-     * objects are untouched: the counter is non-zero only inside
-     * finalize_gobject's own g_object_unref. */
+     * message is for the developer who connected it. Emissions on live
+     * objects are untouched: the counter is non-zero only across the three
+     * finalizer bodies that can drop a last GObject reference
+     * (finalize_gobject, finalize_gir_record's g_boxed_free, finalize_gvalue's
+     * g_value_unset).
+     *
+     * BEHAVIOUR CHANGE, and the reason this is in the CHANGELOG rather than
+     * only in a comment: this does not merely prevent a crash, it STOPS
+     * RUNNING HANDLERS THAT PREVIOUSLY RAN. A handler that did not allocate
+     * survived a dispose-time emission before -- measured, ten of ten -- and
+     * now fires zero times. Anything a consumer used `destroy` or `notify::`
+     * for as cleanup (removing itself from a registry, decrementing a live
+     * count, flushing state) silently stops happening, with one message on
+     * stderr. There is no safe alternative: running the handler is the
+     * segfault, and deferring the unref to an idle would make disposal
+     * depend on a main loop iterating.
+     *
+     * One more thing a future reader should know: the early return leaves
+     * return_value at whatever g_value_init left it, i.e. the type's default.
+     * Every signal that reaches this branch today is dispose-emitted --
+     * destroy, unrealize, unmap, notify:: -- and none of them returns a
+     * value, so an accumulator never sees a wrong answer. A GTK that emitted
+     * a value-returning signal from dispose would need more than this. */
     if (ocgtk_gobject_finalizer_depth > 0) {
         const char *signal_name = NULL;
         if (invocation_hint != NULL) {
             GSignalInvocationHint *hint = (GSignalInvocationHint *)invocation_hint;
             signal_name = g_signal_name(hint->signal_id);
         }
-        g_warning("ocgtk: dropping a \"%s\" emission that reached an OCaml "
-                  "handler from inside a GObject finalizer -- the handler "
-                  "cannot run while the collector is on the stack. Do not "
-                  "connect handlers to signals an object's dispose emits, or "
-                  "disconnect them before the object becomes collectable.",
-                  signal_name != NULL ? signal_name : "(unknown)");
+        ocgtk_report_dropped_emission(
+            signal_name != NULL ? signal_name : "(unknown)");
         return;
     }
 
