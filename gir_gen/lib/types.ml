@@ -51,6 +51,19 @@ type gir_method = {
   version : string option;
   version_namespace : string option;
   os : Os_filter.t option;
+  return_aliases_instance : bool;
+      (** The returned container's elements ALIAS the instance parameter, which
+          the callee took ownership of ([transfer-ownership="full"] on
+          [<instance-parameter>]). Set only by the
+          [(return-aliases-instance)] override — no GIR annotation expresses
+          it; the fact lives in prose in the [<doc>].
+
+          It exists because the transfer-full return path frees each element
+          alongside the list nodes for value-like boxed records, and when one
+          of those elements is the pointer the OCaml wrapper of the instance
+          still owns, that free is a double free of the caller's own record.
+          [pango_glyph_item_apply_attrs] is the only such function in the
+          bundled GIRs. See [C_stub_list_conv.generate_list_cleanup]. *)
 }
 
 type gir_function = {

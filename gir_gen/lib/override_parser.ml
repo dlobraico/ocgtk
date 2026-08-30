@@ -17,6 +17,12 @@ type parse_error =
       name : string;
     }
   | Invalid_version of { name : string; version : string; reason : string }
+  | Qualifier_not_applicable of {
+      name : string;
+      qualifier : string;
+      comp_kind : string;
+      applies_to : string list;
+    }
 
 let format_error = function
   | Invalid_format { location; message } ->
@@ -32,6 +38,10 @@ let format_error = function
       Printf.sprintf "Duplicate %s '%s' in %s" component_kind name entity
   | Invalid_version { name; version; reason } ->
       Printf.sprintf "Invalid version '%s' for '%s': %s" version name reason
+  | Qualifier_not_applicable { name; qualifier; comp_kind; applies_to } ->
+      Printf.sprintf "(%s) on %s '%s' has no effect; it applies only to %s"
+        qualifier comp_kind name
+        (String.concat ", " applies_to)
 
 module Sexp = Sexplib.Sexp
 
@@ -111,10 +121,44 @@ let parse_nullable_targets ~comp_name sexp_args =
   in
   go [] sexp_args
 
+(* Which component kinds a qualifier does anything on.
+
+   This is a HARD error rather than a warning because, unlike an unknown
+   method or class NAME, it needs no GIR to decide: the keyword and the
+   component kind are both in the sexp the parser is holding. A
+   [(nullable ...)] on a constructor or a signal, or a named target on a
+   property, used to parse and then apply to nothing at all --
+   [Override_apply.apply_class_components] passes [~set_nullable] only for
+   methods and properties, and a property has exactly one type, so naming a
+   target there is meaningless.
+
+   [(return-aliases-instance)] is narrower still: only a method has an
+   instance parameter for the return to alias. *)
+let qualifier_applies_to = function
+  | "nullable" -> Some [ "method"; "function"; "property" ]
+  | "return-aliases-instance" -> Some [ "method" ]
+  | _ -> None
+
+let check_qualifier ~comp_kind ~comp_name ~qualifier =
+  match qualifier_applies_to qualifier with
+  | None -> Ok ()
+  | Some applies_to ->
+      if List.mem comp_kind applies_to then Ok ()
+      else
+        Error
+          (Qualifier_not_applicable
+             { name = comp_name; qualifier; comp_kind; applies_to })
+
 (** Parse optional qualifiers from a component body: (ignore), (version ...),
-    (nullable ...), (os "..."), (not_os "..."). Returns [(action, os)] where
-    both are options. *)
-let parse_component_qualifiers ~comp_name body =
+    (nullable ...), (return-aliases-instance), (os "..."), (not_os "...").
+    Returns [(action, os)] where both are options.
+
+    [comp_kind] is the sexp keyword the component was written under
+    ("method", "property", "constructor", "signal", "member", "field",
+    "function"). It is used only to reject qualifiers that would silently do
+    nothing on that kind. *)
+let parse_component_qualifiers ~comp_kind ~comp_name body =
+  let check qualifier = check_qualifier ~comp_kind ~comp_name ~qualifier in
   let rec go action os_vals not_os_vals = function
     | [] -> (
         match
@@ -129,11 +173,37 @@ let parse_component_qualifiers ~comp_name body =
         match parse_version_spec ~comp_name args with
         | Error e -> Error e
         | Ok a -> go (Some a) os_vals not_os_vals rest)
-    | Sexp.Atom "nullable" :: rest -> go (Some (Set_nullable [])) os_vals not_os_vals rest
-    | Sexp.List (Sexp.Atom "nullable" :: args) :: rest -> (
-        match parse_nullable_targets ~comp_name args with
+    | Sexp.Atom "nullable" :: rest -> (
+        match check "nullable" with
         | Error e -> Error e
-        | Ok a -> go (Some a) os_vals not_os_vals rest)
+        | Ok () -> go (Some (Set_nullable [])) os_vals not_os_vals rest)
+    | Sexp.List (Sexp.Atom "nullable" :: args) :: rest -> (
+        match check "nullable" with
+        | Error e -> Error e
+        | Ok () -> (
+            (* A property has exactly one type, and it is both what the getter
+               returns and what the setter takes, so (nullable) with no targets
+               is the whole of it -- a named target could only be wrong. *)
+            match (String.equal comp_kind "property", args) with
+            | true, _ :: _ ->
+                Error
+                  (Invalid_format
+                     {
+                       location = Printf.sprintf "%s (nullable)" comp_name;
+                       message =
+                         "A property takes (nullable) with no targets: its \
+                          one type is both what the getter returns and what \
+                          the setter accepts";
+                     })
+            | _ -> (
+                match parse_nullable_targets ~comp_name args with
+                | Error e -> Error e
+                | Ok a -> go (Some a) os_vals not_os_vals rest)))
+    | Sexp.Atom "return-aliases-instance" :: rest
+    | Sexp.List [ Sexp.Atom "return-aliases-instance" ] :: rest -> (
+        match check "return-aliases-instance" with
+        | Error e -> Error e
+        | Ok () -> go (Some Return_aliases_instance) os_vals not_os_vals rest)
     | Sexp.List [ Sexp.Atom "os"; Sexp.Atom os_val ] :: rest ->
         go action (os_val :: os_vals) not_os_vals rest
     | Sexp.List [ Sexp.Atom "not_os"; Sexp.Atom os_val ] :: rest ->
@@ -146,7 +216,7 @@ let parse_component_qualifiers ~comp_name body =
                message =
                  Printf.sprintf
                    "Unknown qualifier '%s'; expected ignore, version, \
-                    nullable, os, or not_os"
+                    nullable, return-aliases-instance, os, or not_os"
                    k;
              })
     | _ :: rest -> go action os_vals not_os_vals rest
@@ -165,8 +235,8 @@ let parse_component ~entity_name sexp =
       ] ->
       Ok { component_name = comp_name; action = Some Ignore; os = None }
   (* General form: (kind name qualifier...) *)
-  | Sexp.List (Sexp.Atom _comp_kind :: Sexp.Atom comp_name :: body) -> (
-      match parse_component_qualifiers ~comp_name body with
+  | Sexp.List (Sexp.Atom comp_kind :: Sexp.Atom comp_name :: body) -> (
+      match parse_component_qualifiers ~comp_kind ~comp_name body with
       | Error e -> Error e
       | Ok (None, None) ->
           Error
@@ -175,7 +245,8 @@ let parse_component ~entity_name sexp =
                  location = Printf.sprintf "%s %s" entity_name comp_name;
                  message =
                    "Expected at least one qualifier: (ignore), (version \
-                    \"X.Y\"), (nullable ...), or (os \"...\")";
+                    \"X.Y\"), (nullable ...), (return-aliases-instance), or \
+                    (os \"...\")";
                })
       | Ok (action, os) -> Ok { component_name = comp_name; action; os })
   | _ ->
@@ -224,7 +295,7 @@ let extract_os_from_body ~context body =
 
 (** Validate that every list-form element in an entity body starts with one of
     [valid_kinds] (or is an action marker like [ignore] / [version] /
-    [nullable] / [os]).
+    [nullable] / [return-aliases-instance] / [os]).
     Returns [Error (Unknown_component_kind ...)] on the first unrecognised kind.
 *)
 let validate_body_elements ~entity_name ~valid_kinds body =
@@ -239,6 +310,7 @@ let validate_body_elements ~entity_name ~valid_kinds body =
             if
               List.mem k valid_kinds || String.equal k "ignore"
               || String.equal k "version" || String.equal k "nullable"
+              || String.equal k "return-aliases-instance"
               || String.equal k "os" || String.equal k "not_os"
             then check rest
             else

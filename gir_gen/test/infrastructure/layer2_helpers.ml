@@ -75,6 +75,7 @@ let create_test_method ~name ~c_identifier () =
     version = None;
     version_namespace = None;
     os = None;
+    return_aliases_instance = false;
   }
 
 (* Create a test method with a single parameter *)
@@ -110,6 +111,7 @@ let create_test_method_with_param ~name ~c_identifier ~param_name ~param_type ()
     version = None;
     version_namespace = None;
     os = None;
+    return_aliases_instance = false;
   }
 
 (* Create a test method with multiple parameters *)
@@ -134,6 +136,7 @@ let create_test_method_with_params ~name ~c_identifier ~params () =
     version = None;
     version_namespace = None;
     os = None;
+    return_aliases_instance = false;
   }
 
 (* Create a test method with a return type *)
@@ -151,6 +154,7 @@ let create_test_method_with_return ~name ~c_identifier ~return_type () =
     version = None;
     version_namespace = None;
     os = None;
+    return_aliases_instance = false;
   }
 
 (* Create a test method that throws errors *)
@@ -175,6 +179,7 @@ let create_test_method_throwing ~name ~c_identifier () =
     version = None;
     version_namespace = None;
     os = None;
+    return_aliases_instance = false;
   }
 
 (* ========================================================================= *)

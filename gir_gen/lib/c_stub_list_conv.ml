@@ -101,9 +101,19 @@ let element_converter_name ~(ctx : generation_context)
       handled by the wrapper's finalizer — do not double-unref; elements
       whose converter COPIES (strings, value-like records) leave the owned
       original behind, so it must be freed here (score-library-ole)
-    - TransferFloating: Like Full *)
+    - TransferFloating: Like Full
+
+    [aliases_instance] is the [(return-aliases-instance)] override: the
+    returned elements are the SAME pointers the instance parameter's OCaml
+    wrapper still owns, so the per-element free above would free the caller's
+    own record and leave the wrapper dangling for a second free on collection.
+    Free the nodes only. The elements then leak — exactly as they did before
+    the free loop existed — and closing that leak needs the transfer-full
+    INSTANCE-parameter class fixed too (copy before the call), which is a
+    separate change. *)
 let generate_list_cleanup ~(ctx : generation_context) ~(kind : list_kind) ~var
-    ~(xfer : transfer_ownership) ~(elem_type : gir_type) =
+    ~(xfer : transfer_ownership) ~(elem_type : gir_type)
+    ~(aliases_instance : bool) =
   let free_func =
     match kind with `GList -> "g_list_free" | `GSList -> "g_slist_free"
   in
@@ -119,6 +129,14 @@ let generate_list_cleanup ~(ctx : generation_context) ~(kind : list_kind) ~var
   | TransferContainer ->
       (* Free the list nodes only; the callee still owns the elements *)
       sprintf "%s(%s);" free_func var
+  | (TransferFull | TransferFloating) when aliases_instance ->
+      sprintf
+        "/* (return-aliases-instance): the elements alias the instance \
+         parameter, which\n\
+        \       the caller's wrapper still owns and frees — free the nodes \
+         only. */\n\
+        \    %s(%s);"
+        free_func var
   | TransferFull | TransferFloating -> (
       match elem_type.name with
       | "utf8" | "filename" | "gchararray" | "gchar*" | "const gchar*" ->
@@ -177,10 +195,12 @@ let cleanup_for_in_param ~list_kind ~element_unref_fn
     function scope 2. Calls the appropriate Val_GList_with or Val_GSList_with
     macro 3. Handles transfer ownership cleanup *)
 let generate_list_c_to_ml ~(ctx : generation_context) ~var
-    ~(elem_type : gir_type) ~(kind : list_kind) ~(xfer : transfer_ownership) =
+    ~(elem_type : gir_type) ~(kind : list_kind) ~(xfer : transfer_ownership)
+    ?(aliases_instance = false) () =
   let macro_name =
     match kind with `GList -> "Val_GList_with" | `GSList -> "Val_GSList_with"
   in
+  let generate_list_cleanup = generate_list_cleanup ~aliases_instance in
 
   match element_converter_name ~ctx ~xfer elem_type with
   | None ->
@@ -242,7 +262,7 @@ let generate_list_ml_to_c ~(ctx : generation_context) ~var
     This is the main entry point called from c_stub_method.ml. It generates the
     complete C code block for converting the C list to OCaml. *)
 let generate_return_list_conversion ~(ctx : generation_context) ~c_var
-    ~(gir_type : gir_type) =
+    ~(gir_type : gir_type) ~(aliases_instance : bool) =
   match list_kind_of_type gir_type with
   | None -> None (* Not a list type *)
   | Some kind ->
@@ -260,7 +280,7 @@ let generate_return_list_conversion ~(ctx : generation_context) ~c_var
       in
       Some
         (generate_list_c_to_ml ~ctx ~var:c_var ~elem_type ~kind
-           ~xfer:gir_type.transfer_ownership)
+           ~xfer:gir_type.transfer_ownership ~aliases_instance ())
 
 (** Generate parameter conversion for a GList/GSList parameter.
 

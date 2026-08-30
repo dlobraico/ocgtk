@@ -404,6 +404,7 @@ let handle_list_return ~ctx ~(meth : gir_method) ~c_name ~args
   match
     C_stub_list_conv.generate_return_list_conversion ~ctx ~c_var:"c_result"
       ~gir_type:meth.return_type
+      ~aliases_instance:meth.return_aliases_instance
   with
   | None ->
       failwith

@@ -723,6 +723,9 @@ let parse_gir_file filename filter_classes =
       version = get_attr ~ctx "version" attrs;
       version_namespace = None;
       os = None;
+      (* No GIR annotation expresses "the return aliases the instance"; the
+         (return-aliases-instance) override sets it. *)
+      return_aliases_instance = false;
     }
   (* [build_constructor] is the shared body of a <constructor>: given the
      (name, c:identifier) pair — validated by the caller via [required] — it

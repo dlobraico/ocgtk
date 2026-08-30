@@ -127,3 +127,19 @@
   (flags
    (:include %{project_root}/src/gtk/cflag-gtk4.sexp)))
  (libraries ocgtk.gtk ocgtk.gdk alcotest gtk_test_helpers))
+
+; Glyph_item.apply_attrs returns a list that aliases its own instance
+; parameter; the C helper is the only way to obtain a PangoGlyphItem from
+; OCaml (pango_itemize and pango_shape are namespace-level functions, which
+; the generator does not emit).
+
+(test
+ (name test_glyph_item_alias)
+ (modules test_glyph_item_alias)
+ (foreign_stubs
+  (language c)
+  (names test_glyph_item_alias_stubs)
+  (flags
+   -I%{project_root}/src/common
+   (:include %{project_root}/src/gtk/cflag-gtk4.sexp)))
+ (libraries ocgtk.gtk ocgtk.pango ocgtk.common alcotest gtk_test_helpers))

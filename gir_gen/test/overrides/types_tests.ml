@@ -7,13 +7,15 @@ let test_override_action_ignore () =
   let a = Ignore in
   match a with
   | Ignore -> ()
-  | Set_version _ | Set_nullable _ -> Alcotest.fail "Expected Ignore"
+  | Set_version _ | Set_nullable _ | Return_aliases_instance ->
+      Alcotest.fail "Expected Ignore"
 
 let test_override_action_version () =
   let a = Set_version (make_version_spec ~version:"4.10" ()) in
   match a with
   | Set_version vs -> Alcotest.(check string) "version" "4.10" vs.vs_version
-  | Ignore | Set_nullable _ -> Alcotest.fail "Expected Set_version"
+  | Ignore | Set_nullable _ | Return_aliases_instance ->
+      Alcotest.fail "Expected Set_version"
 
 let test_override_action_eq () =
   let v410 = make_version_spec ~version:"4.10" () in

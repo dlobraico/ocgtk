@@ -813,6 +813,50 @@ let test_nullable_keeps_the_component () =
   Alcotest.(check int) "both methods kept" 2 (List.length cls'.methods);
   Alcotest.(check int) "nothing ignored" 0 (List.length result.ignored_entities)
 
+(* (return-aliases-instance) — sets the one flag C_stub_list_conv reads to
+   suppress the per-element free on a transfer-full list return. *)
+
+let test_method_return_aliases_instance () =
+  let m = string_setter ~name:"apply_attrs" ~param:"text" in
+  let other = string_setter ~name:"split" ~param:"text" in
+  let cls =
+    make_class ~name:"GlyphItem" ~version:None ~methods:[ m; other ]
+      ~constructors:[] ~properties:[] ~signals:[]
+  in
+  let overrides =
+    make_library_overrides ~name:"Pango"
+      ~classes:
+        [
+          make_class_override ~name:"GlyphItem"
+            ~methods:
+              [
+                make_component ~action:(Some Return_aliases_instance)
+                  ~name:"apply_attrs" ();
+              ]
+            ();
+        ]
+      ()
+  in
+  let result = apply_to_class cls overrides in
+  let cls' = hd_exn "Expected the class to survive" result.classes in
+  let m' =
+    find_exn "apply_attrs"
+      (fun (x : Gir_gen_lib.Types.gir_method) ->
+        String.equal x.method_name "apply_attrs")
+      cls'.methods
+  in
+  let other' =
+    find_exn "split"
+      (fun (x : Gir_gen_lib.Types.gir_method) ->
+        String.equal x.method_name "split")
+      cls'.methods
+  in
+  Alcotest.(check bool) "flag set" true m'.return_aliases_instance;
+  Alcotest.(check bool)
+    "sibling untouched" false other'.return_aliases_instance;
+  Alcotest.(check int) "both methods kept" 2 (List.length cls'.methods);
+  Alcotest.(check int) "nothing ignored" 0 (List.length result.ignored_entities)
+
 let test_suite =
   [
     ("class ignore", `Quick, test_class_ignore);
@@ -854,4 +898,7 @@ let test_suite =
     ("method return nullable", `Quick, test_method_return_nullable);
     ("property nullable", `Quick, test_property_nullable);
     ("nullable keeps the component", `Quick, test_nullable_keeps_the_component);
+    ( "method return aliases instance",
+      `Quick,
+      test_method_return_aliases_instance );
   ]

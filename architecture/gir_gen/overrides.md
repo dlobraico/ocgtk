@@ -41,9 +41,17 @@ appear in the context and their referencing methods would be generated.
 ## Type Model (`override_types.ml`)
 
 ```ocaml
-type override_action = Ignore | Set_version of string
+type override_action =
+  | Ignore
+  | Set_version of version_spec
+  | Set_nullable of string list        (* see "Nullability corrections" *)
+  | Return_aliases_instance            (* see "Returns that alias the instance" *)
 
-type component_override = { component_name : string; action : override_action }
+type component_override = {
+  component_name : string;
+  action : override_action option;
+  os : Os_filter.t option;
+}
 
 type class_override = {
   class_name : string;
@@ -100,6 +108,68 @@ Key parser decisions:
   it's an entity-level function. No extra keyword needed.
 - **Bitfield members use `member` keyword** (same as enum members), stored in
   `bitfield_override.flags`
+- **Hard error on a qualifier the component kind cannot use**: `(nullable ...)`
+  outside a method, function or property, a named target on a `(property ...)`
+  `(nullable)`, or `(return-aliases-instance)` outside a method. Unlike an unknown
+  *name*, deciding this needs no GIR, so it halts rather than warning — before the
+  check existed these parsed and then applied to nothing at all.
+
+### Qualifier applicability
+
+| qualifier | valid on |
+|---|---|
+| `(ignore)` | every component kind, and every entity |
+| `(version ...)` | every component kind, and every entity |
+| `(os ...)` / `(not_os ...)` | every component kind, and every entity |
+| `(nullable ...)` | `method`, `function`, `property` (bare, no targets, on a property) |
+| `(return-aliases-instance)` | `method` only |
+
+## Returns that alias the instance (`(return-aliases-instance)`)
+
+Set on a method whose returned `GList`/`GSList` contains the very pointer its
+instance parameter passed in — because the callee took ownership of the instance
+and reused it as one of the elements.
+
+```sexp
+(record GlyphItem
+  (method apply_attrs (return-aliases-instance))
+)
+```
+
+**Why it cannot be inferred.** The GIR says both halves separately and both are
+true: `<instance-parameter transfer-ownership="full">` (the callee takes the
+instance) and `<return-value transfer-ownership="full">` (the caller owns the list
+*and* its elements). Nothing in the schema says the two are the same pointer. Only
+the `<doc>` prose does — for `pango_glyph_item_apply_attrs`, verbatim: *"This
+function takes ownership of @glyph_item; it will be reused as one of the elements
+in the list."*
+
+**What it changes.** `C_stub_list_conv.generate_list_cleanup`'s transfer-full path
+frees each element beside the list nodes when the element is a value-like boxed
+record, because the element converter (`Val_<T>`, i.e. `copy_<T>`) took an
+independent `g_boxed_copy`. With this action the generator frees the **nodes only**:
+
+```c
+/* (return-aliases-instance): the elements alias the instance parameter, which
+   the caller's wrapper still owns and frees — free the nodes only. */
+g_slist_free(c_result);
+```
+
+Without it, that loop frees the pointer inside the caller's own live custom block,
+whose finalizer is `g_boxed_free` — a dangling instance the moment the call returns
+and a double free at the next collection.
+
+**What it does not fix.** The other elements now leak, exactly as they did before
+the free loop existed. Closing that needs the transfer-full *instance-parameter*
+class handled too (copy the record before handing it to a callee that takes
+ownership); today the stub passes the wrapper's only pointer. `Ts_gobject` and
+`Ts_gvariant` elements are unaffected either way — their wrappers adopt, so the
+transfer-full path never emitted a per-element free for them.
+
+**Scope.** Of 93 list-returning callables across the nine bundled GIRs, exactly one
+has an `<instance-parameter transfer-ownership="full">`, and none has a
+transfer-full ordinary parameter. Re-derive with an XML pass over `gir/*.gir` when
+the GIRs are refreshed.
 
 ## Apply (`override_apply.ml`)
 
@@ -112,6 +182,9 @@ Key parser decisions:
 3. **Component-level ignore**: removes the method/property/etc. from the entity's list.
 4. **Component-level version**: updates `member_version`/`flag_version`/`field_version`
    on the surviving component.
+5. **Component-level `Return_aliases_instance`**: sets `gir_method.return_aliases_instance`
+   on the surviving method. Keeps the method — like every non-`Ignore` action, it is
+   not a filter.
 
 Implementation uses a single generic `apply_entity_overrides` helper to avoid the
 5-way copy-paste that existed in the original draft.

@@ -19,6 +19,18 @@ type parse_error =
       name : string;
     }
   | Invalid_version of { name : string; version : string; reason : string }
+  | Qualifier_not_applicable of {
+      name : string;
+      qualifier : string;
+      comp_kind : string;
+      applies_to : string list;
+    }
+      (** A qualifier was written on a component kind it does nothing on --
+          [(nullable ...)] on a constructor or signal, [(nullable ...)] on an
+          enum member, [(return-aliases-instance)] on anything but a method.
+          Unlike an unknown method or class NAME (a warning from
+          {!Override_apply}, because deciding it needs the GIR), this is
+          decidable from the sexp alone, so it halts generation. *)
 
 val format_error : parse_error -> string
 (** Format a parse error as a human-readable message. *)

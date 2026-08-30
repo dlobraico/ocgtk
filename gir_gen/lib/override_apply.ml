@@ -60,6 +60,7 @@ let check_unknown_entity_names ~entity_kind ~get_override_name ~get_entity_name
 let apply_components_by_name ~(get_name : 'a -> string)
     ~(set_version : version_spec -> 'a -> 'a)
     ?(set_nullable = fun (_ : string list) (item : 'a) -> item)
+    ?(set_return_aliases_instance = fun (item : 'a) -> item)
     ~(set_os : Os_filter.t -> 'a -> 'a) ~(overrides : component_override list)
     (components : 'a list) : 'a list =
   List.filter_map
@@ -71,6 +72,9 @@ let apply_components_by_name ~(get_name : 'a -> string)
           Some (match comp_os with Some o -> set_os o item' | None -> item')
       | Some { action = Some (Set_nullable targets); os = comp_os; _ } ->
           let item' = set_nullable targets item in
+          Some (match comp_os with Some o -> set_os o item' | None -> item')
+      | Some { action = Some Return_aliases_instance; os = comp_os; _ } ->
+          let item' = set_return_aliases_instance item in
           Some (match comp_os with Some o -> set_os o item' | None -> item')
       | Some { action = None; os = comp_os; _ } ->
           Some (match comp_os with Some o -> set_os o item | None -> item)
@@ -152,10 +156,17 @@ let function_set_nullable targets (f : gir_function) =
 
 (* A property has exactly one type, and it is both what the generated getter
    returns and what the generated setter takes, so [(nullable)] with no targets
-   is the whole of it. Naming a target here would be meaningless, and is
-   rejected by the caller below rather than silently ignored. *)
+   is the whole of it. Naming a target would be meaningless, and
+   [Override_parser] rejects it outright -- which is why this ignores its
+   argument rather than checking it. *)
 let property_set_nullable _targets (p : gir_property) =
   { p with prop_type = type_as_nullable p.prop_type }
+
+(* Only a method has an instance parameter for its return to alias, and
+   [Override_parser] rejects (return-aliases-instance) on any other component
+   kind, so this is the whole of the action. *)
+let method_set_return_aliases_instance (m : gir_method) =
+  { m with return_aliases_instance = true }
 
 (* Per-entity helpers: apply component overrides to a surviving entity. *)
 
@@ -170,6 +181,7 @@ let apply_class_components (ov : class_override) (cls : gir_class) : gir_class =
     apply_components_by_name
       ~get_name:(fun (m : gir_method) -> m.method_name)
       ~set_version:method_set_version ~set_nullable:method_set_nullable
+      ~set_return_aliases_instance:method_set_return_aliases_instance
       ~set_os:method_set_os
       ~overrides:ov.methods cls.methods
   in
@@ -194,6 +206,7 @@ let apply_interface_components (ov : interface_override) (intf : gir_interface)
     apply_components_by_name
       ~get_name:(fun (m : gir_method) -> m.method_name)
       ~set_version:method_set_version ~set_nullable:method_set_nullable
+      ~set_return_aliases_instance:method_set_return_aliases_instance
       ~set_os:method_set_os
       ~overrides:ov.methods intf.methods
   in
@@ -230,6 +243,7 @@ let apply_record_components (ov : record_override) (rec_ : gir_record) :
     apply_components_by_name
       ~get_name:(fun (m : gir_method) -> m.method_name)
       ~set_version:method_set_version ~set_nullable:method_set_nullable
+      ~set_return_aliases_instance:method_set_return_aliases_instance
       ~set_os:method_set_os
       ~overrides:ov.methods rec_.methods
   in
@@ -311,6 +325,15 @@ let apply_entity_overrides ~get_entity_name ~get_override_name ~get_action
               Printf.sprintf
                 "(nullable) on '%s' has no effect: put it on a method, \
                  function or property"
+                (get_entity_name entity)
+              :: !warnings;
+            Some (maybe_apply_os (apply_components ov entity))
+        | Some Return_aliases_instance ->
+            (* Same shape: an entity has no return value. *)
+            warnings :=
+              Printf.sprintf
+                "(return-aliases-instance) on '%s' has no effect: put it on a \
+                 method"
                 (get_entity_name entity)
               :: !warnings;
             Some (maybe_apply_os (apply_components ov entity))
@@ -485,6 +508,14 @@ let apply_function_overrides ~(function_overrides : component_override list)
               (match comp_os with
               | Some o -> { fn' with os = Some o }
               | None -> fn')
+        | Some { action = Some Return_aliases_instance; os = comp_os; _ } ->
+            (* A namespace-level function has no instance parameter;
+               [Override_parser] rejects the qualifier here, so this arm exists
+               only for exhaustiveness. *)
+            Some
+              (match comp_os with
+              | Some o -> { fn with os = Some o }
+              | None -> fn)
         | Some { action = None; os = comp_os; _ } ->
             Some
               (match comp_os with

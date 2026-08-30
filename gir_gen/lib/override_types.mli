@@ -31,6 +31,30 @@ type override_action =
           [nullable] correctly everywhere it is present; nothing but the input
           data is wrong, so the correction belongs in the override table
           rather than in a hand-patched stub, and it survives regeneration. *)
+  | Return_aliases_instance
+      (** The elements of the returned GList/GSList ALIAS the instance
+          parameter, which the callee took ownership of. Only meaningful on a
+          method, and only on one whose return is a list.
+
+          The GIR expresses "the callee takes the instance" (
+          [<instance-parameter transfer-ownership="full">]) and "the caller
+          owns the returned list and its elements" ([<return-value
+          transfer-ownership="full">]), and both are true of
+          [pango_glyph_item_apply_attrs] -- but nothing in the GIR says the
+          two are the SAME pointer. Only the prose does: "This function takes
+          ownership of @glyph_item; it will be reused as one of the elements
+          in the list."
+
+          It matters because the transfer-full return path frees every element
+          alongside the list nodes when the element is a value-like boxed
+          record (the OCaml wrapper holds an independent [g_boxed_copy]). One
+          of those elements is the pointer the instance's OCaml wrapper still
+          owns and will free again on collection -- a double free of the
+          caller's own record. With this override the generator frees the list
+          nodes only, which leaks the other elements exactly as the binding
+          did before the free loop existed. Closing that leak needs the
+          transfer-full INSTANCE-parameter class fixed as well (copy before
+          the call), which is a separate change. *)
 [@@deriving sexp, eq]
 
 type component_override = {

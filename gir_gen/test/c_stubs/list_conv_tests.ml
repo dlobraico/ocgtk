@@ -183,6 +183,84 @@ let test_glist_in_param_transfer_full () =
     "GList transfer-full in-param must NOT call g_slist_free" false
     (C_ast.function_calls_function func "g_slist_free")
 
+(* ========================================================================= *)
+(* (return-aliases-instance), end to end from the gir_method                  *)
+(*                                                                            *)
+(* pango_glyph_item_apply_attrs returns a transfer-full GSList whose elements *)
+(* are value-like boxed records, so the generator frees each one beside the   *)
+(* list nodes -- and one of them is the pointer the instance's own OCaml      *)
+(* wrapper still owns and g_boxed_frees on collection. This pins the whole    *)
+(* path: gir_method.return_aliases_instance -> handle_list_return ->          *)
+(* generate_list_cleanup.                                                     *)
+(* ========================================================================= *)
+
+let glyph_item_ctx () =
+  let ctx = Helpers.create_test_context () in
+  let glyph_item : gir_record =
+    {
+      record_name = "GlyphItem";
+      c_type = "PangoGlyphItem";
+      glib_type_name = Some "PangoGlyphItem";
+      glib_get_type = Some "pango_glyph_item_get_type";
+      introspectable = true;
+      opaque = false;
+      disguised = false;
+      c_symbol_prefix = None;
+      is_gtype_struct_for = None;
+      fields = [];
+      constructors = [];
+      methods = [];
+      functions = [];
+      record_doc = None;
+      version = None;
+      os = None;
+    }
+  in
+  { ctx with records = glyph_item :: ctx.records }
+
+let apply_attrs_method ~return_aliases_instance =
+  let elem = make_gir_type ~name:"GlyphItem" ~c_type:"PangoGlyphItem*" () in
+  let arr = make_gir_array ~array_name:"GLib.SList" ~element_type:elem () in
+  let ret =
+    make_gir_type ~name:"GLib.SList" ~c_type:"GSList*" ~array:arr
+      ~transfer_ownership:TransferFull ()
+  in
+  make_gir_method ~method_name:"apply_attrs"
+    ~c_identifier:"pango_glyph_item_apply_attrs" ~return_type:ret
+    ~return_aliases_instance ()
+
+(* The element free lives inside a compound `{ GSList* _l; for (...) ... }`
+   block, which C_ast.function_calls_function does not descend into, so these
+   two read the emitted C directly. *)
+let apply_attrs_code ~return_aliases_instance =
+  Gir_gen_lib.Generate.C_stub_method.generate_c_method
+    ~ctx:(glyph_item_ctx ()) ~c_type:"PangoGlyphItem"
+    (apply_attrs_method ~return_aliases_instance)
+    "GlyphItem"
+
+let contains code needle =
+  let n = String.length needle and h = String.length code in
+  let rec go i = i + n <= h && (String.sub code i n = needle || go (i + 1)) in
+  go 0
+
+let test_boxed_list_return_frees_elements_by_default () =
+  let code = apply_attrs_code ~return_aliases_instance:false in
+  Alcotest.(check bool)
+    "transfer-full boxed list frees each element" true
+    (contains code "g_boxed_free(pango_glyph_item_get_type()")
+
+let test_aliasing_instance_suppresses_the_element_free () =
+  let code = apply_attrs_code ~return_aliases_instance:true in
+  Alcotest.(check bool)
+    "no g_boxed_free when the elements alias the instance parameter" false
+    (contains code "g_boxed_free");
+  Alcotest.(check bool)
+    "the list nodes are still freed" true
+    (contains code "g_slist_free(c_result)");
+  Alcotest.(check bool)
+    "the wrapper still copies each element into its own record" true
+    (contains code "Val_PangoGlyphItem")
+
 let tests =
   [
     Alcotest.test_case "GList return transfer-none: no g_list_free" `Quick
@@ -199,4 +277,9 @@ let tests =
       test_gslist_in_param_transfer_full;
     Alcotest.test_case "GList in-param transfer-full: g_list_foreach" `Quick
       test_glist_in_param_transfer_full;
+    Alcotest.test_case "boxed list return frees elements by default" `Quick
+      test_boxed_list_return_frees_elements_by_default;
+    Alcotest.test_case
+      "return-aliases-instance suppresses the element free" `Quick
+      test_aliasing_instance_suppresses_the_element_free;
   ]

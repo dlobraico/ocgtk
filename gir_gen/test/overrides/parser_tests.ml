@@ -648,6 +648,127 @@ let test_nullable_bad_target () =
   in
   Alcotest.(check bool) "error mentions nullable" true (contains msg "nullable")
 
+let contains hay needle =
+  let n = String.length needle and h = String.length hay in
+  let rec go i = i + n <= h && (String.sub hay i n = needle || go (i + 1)) in
+  go 0
+
+(* (return-aliases-instance) — the elements of a returned list are the same
+   pointers as the instance parameter the callee took ownership of. No GIR
+   annotation says so; only the <doc> prose does. *)
+
+let test_return_aliases_instance_on_method () =
+  let ov =
+    parse_ok
+      "(overrides (library \"Pango\") (record GlyphItem (method apply_attrs \
+       (return-aliases-instance))))"
+  in
+  let r = hd_exn "Expected one record" ov.records in
+  let m = hd_exn "Expected one method" r.methods in
+  Alcotest.(check string) "method" "apply_attrs" m.component_name;
+  match m.action with
+  | Some Return_aliases_instance -> ()
+  | _ -> Alcotest.fail "Expected Some Return_aliases_instance"
+
+let test_return_aliases_instance_alongside_os () =
+  let ov =
+    parse_ok
+      "(overrides (library \"Pango\") (record GlyphItem (method apply_attrs \
+       (return-aliases-instance) (os \"linux\"))))"
+  in
+  let r = hd_exn "Expected one record" ov.records in
+  let m = hd_exn "Expected one method" r.methods in
+  Alcotest.(check bool) "os kept" true (Option.is_some m.os);
+  match m.action with
+  | Some Return_aliases_instance -> ()
+  | _ -> Alcotest.fail "Expected the action to survive an (os ...)"
+
+(* Only a method has an instance parameter for the return to alias, so the
+   qualifier anywhere else is a hard error rather than a silent no-op. *)
+let test_return_aliases_instance_on_constructor_rejected () =
+  let e =
+    parse_err
+      "(overrides (library \"Gtk\") (class Widget (constructor new \
+       (return-aliases-instance))))"
+  in
+  let msg = Gir_gen_lib.Override_parser.format_error e in
+  Alcotest.(check bool)
+    "names the qualifier" true
+    (contains msg "return-aliases-instance");
+  Alcotest.(check bool) "names the kind" true (contains msg "constructor")
+
+let test_return_aliases_instance_on_property_rejected () =
+  let e =
+    parse_err
+      "(overrides (library \"Gtk\") (class Widget (property name \
+       (return-aliases-instance))))"
+  in
+  let msg = Gir_gen_lib.Override_parser.format_error e in
+  Alcotest.(check bool) "names the kind" true (contains msg "property")
+
+(* (nullable ...) reaches only methods, functions and properties in
+   Override_apply; on any other component kind it used to parse and then apply
+   to nothing at all. *)
+
+let test_nullable_on_constructor_rejected () =
+  let e =
+    parse_err
+      "(overrides (library \"Gtk\") (class Widget (constructor new (nullable \
+       label))))"
+  in
+  let msg = Gir_gen_lib.Override_parser.format_error e in
+  Alcotest.(check bool) "names the qualifier" true (contains msg "nullable");
+  Alcotest.(check bool) "names the kind" true (contains msg "constructor")
+
+let test_nullable_on_signal_rejected () =
+  let e =
+    parse_err
+      "(overrides (library \"Gtk\") (class Widget (signal destroy (nullable \
+       arg))))"
+  in
+  let msg = Gir_gen_lib.Override_parser.format_error e in
+  Alcotest.(check bool) "names the kind" true (contains msg "signal")
+
+let test_nullable_on_enum_member_rejected () =
+  let e =
+    parse_err
+      "(overrides (library \"Gtk\") (enumeration Align (member fill (nullable \
+       x))))"
+  in
+  let msg = Gir_gen_lib.Override_parser.format_error e in
+  Alcotest.(check bool) "names the kind" true (contains msg "member")
+
+let test_nullable_on_record_field_rejected () =
+  let e =
+    parse_err
+      "(overrides (library \"Pango\") (record Analysis (field flags (nullable \
+       x))))"
+  in
+  let msg = Gir_gen_lib.Override_parser.format_error e in
+  Alcotest.(check bool) "names the kind" true (contains msg "field")
+
+(* A property has exactly one type: naming a target is meaningless, and used
+   to be discarded by property_set_nullable without a word. *)
+let test_nullable_target_on_property_rejected () =
+  let e =
+    parse_err
+      "(overrides (library \"Gtk\") (class PasswordEntry (property \
+       placeholder-text (nullable bogus))))"
+  in
+  let msg = Gir_gen_lib.Override_parser.format_error e in
+  Alcotest.(check bool) "mentions nullable" true (contains msg "nullable")
+
+(* Still accepted where it means something. *)
+let test_nullable_on_standalone_function_accepted () =
+  let ov =
+    parse_ok
+      "(overrides (library \"Gtk\") (function gtk_thing (nullable return)))"
+  in
+  let f = hd_exn "Expected one function" ov.functions in
+  match f.action with
+  | Some (Set_nullable [ "return" ]) -> ()
+  | _ -> Alcotest.fail "Expected (nullable return) on a namespace function"
+
 let test_suite =
   [
     ("minimal", `Quick, test_minimal);
@@ -686,6 +807,34 @@ let test_suite =
       `Quick,
       test_nullable_is_a_known_qualifier );
     ("nullable_bad_target", `Quick, test_nullable_bad_target);
+    ( "return_aliases_instance_on_method",
+      `Quick,
+      test_return_aliases_instance_on_method );
+    ( "return_aliases_instance_alongside_os",
+      `Quick,
+      test_return_aliases_instance_alongside_os );
+    ( "return_aliases_instance_on_constructor_rejected",
+      `Quick,
+      test_return_aliases_instance_on_constructor_rejected );
+    ( "return_aliases_instance_on_property_rejected",
+      `Quick,
+      test_return_aliases_instance_on_property_rejected );
+    ( "nullable_on_constructor_rejected",
+      `Quick,
+      test_nullable_on_constructor_rejected );
+    ("nullable_on_signal_rejected", `Quick, test_nullable_on_signal_rejected);
+    ( "nullable_on_enum_member_rejected",
+      `Quick,
+      test_nullable_on_enum_member_rejected );
+    ( "nullable_on_record_field_rejected",
+      `Quick,
+      test_nullable_on_record_field_rejected );
+    ( "nullable_target_on_property_rejected",
+      `Quick,
+      test_nullable_target_on_property_rejected );
+    ( "nullable_on_standalone_function_accepted",
+      `Quick,
+      test_nullable_on_standalone_function_accepted );
     ("empty_class", `Quick, test_empty_class);
     ("many_components", `Quick, test_many_components);
     ("single_os_on_method", `Quick, test_single_os_on_method);

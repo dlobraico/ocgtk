@@ -12,6 +12,7 @@ type override_action =
   | Ignore
   | Set_version of version_spec
   | Set_nullable of string list
+  | Return_aliases_instance
 [@@deriving sexp, eq]
 
 type component_override = {

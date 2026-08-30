@@ -134,4 +134,37 @@
     (field break_inserts_hyphen (version "1.50"))
     (field break_removes_preceding (version "1.50"))
   )
+
+  ;; ------------------------------------------------------------------
+  ;; Returns that alias their instance parameter
+  ;;
+  ;; pango_glyph_item_apply_attrs is transfer-full on BOTH ends: it takes
+  ;; ownership of @glyph_item and the caller owns the returned list and its
+  ;; elements. Both annotations are in the GIR and both are true. What is
+  ;; only in the prose -- "This function takes ownership of @glyph_item; it
+  ;; will be reused as one of the elements in the list" -- is that one of
+  ;; those elements IS @glyph_item.
+  ;;
+  ;; The transfer-full return path frees each element beside the list nodes
+  ;; when the element is a value-like boxed record (the OCaml wrapper holds
+  ;; an independent g_boxed_copy). Here one of those elements is the pointer
+  ;; the instance's own wrapper still owns and will g_boxed_free again on
+  ;; collection: a double free of the caller's record, and a dangling
+  ;; `self` from the moment apply_attrs returns.
+  ;;
+  ;; With this override the generator frees the list nodes only. The other
+  ;; elements then leak, exactly as they did before the free loop existed.
+  ;; Closing that leak needs the transfer-full INSTANCE-parameter class
+  ;; fixed as well (copy the record before handing it to the callee), which
+  ;; is a separate change: today the stub passes the wrapper's only pointer
+  ;; to a callee that takes ownership of it.
+  ;;
+  ;; It is the only such function in the bundled GIRs: of 93 list-returning
+  ;; callables across all nine, exactly one has an
+  ;; <instance-parameter transfer-ownership="full">, and none has a
+  ;; transfer-full ordinary parameter.
+  ;; ------------------------------------------------------------------
+  (record GlyphItem
+    (method apply_attrs (return-aliases-instance))
+  )
 )

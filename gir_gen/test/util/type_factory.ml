@@ -36,7 +36,8 @@ let make_gir_param ~param_name ~param_type ?direction ?nullable ?varargs
   }
 
 let make_gir_method ~method_name ~c_identifier ~return_type ?parameters ?doc
-    ?throws ?introspectable ?get_property ?set_property ?version () =
+    ?throws ?introspectable ?get_property ?set_property ?version
+    ?return_aliases_instance () =
   {
     method_name;
     c_identifier;
@@ -50,6 +51,8 @@ let make_gir_method ~method_name ~c_identifier ~return_type ?parameters ?doc
     version;
     version_namespace = None;
     os = None;
+    return_aliases_instance =
+      Option.value return_aliases_instance ~default:false;
   }
 
 let make_gir_function ~function_name ~c_identifier ~return_type ?parameters ?doc

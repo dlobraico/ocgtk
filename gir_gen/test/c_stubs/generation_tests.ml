@@ -909,12 +909,12 @@ let test_gbytes_transfer_full_return_plain () =
 (* GList return element ownership (score-library-ole) *)
 (* ========================================================================= *)
 
-let list_conv_body ~xfer ~elem_name ~elem_c_type =
-  let ctx = create_test_context () in
+let list_conv_body ?(aliases_instance = false) ?(ctx = create_test_context ())
+    ~xfer ~elem_name ~elem_c_type () =
   let elem_type = make_gir_type ~name:elem_name ~c_type:elem_c_type () in
   let _decl, body, _ret =
     Gir_gen_lib.C_stub_list_conv.generate_list_c_to_ml ~ctx ~var:"c_result"
-      ~elem_type ~kind:`GList ~xfer
+      ~elem_type ~kind:`GList ~xfer ~aliases_instance ()
   in
   body
 
@@ -924,7 +924,7 @@ let test_list_borrowed_gobject_elements_ref_sink () =
      flow_box get_selected_children double-click crash class). *)
   let body =
     list_conv_body ~xfer:Gir_gen_lib.Types.TransferContainer
-      ~elem_name:"Widget" ~elem_c_type:"GtkWidget*"
+      ~elem_name:"Widget" ~elem_c_type:"GtkWidget*" ()
   in
   Alcotest.(check bool)
     "borrowed GObject list elements are ref_sunk" true
@@ -936,7 +936,7 @@ let test_list_borrowed_gobject_elements_ref_sink () =
 let test_list_transfer_none_gobject_elements_ref_sink_no_free () =
   let body =
     list_conv_body ~xfer:Gir_gen_lib.Types.TransferNone ~elem_name:"Widget"
-      ~elem_c_type:"GtkWidget*"
+      ~elem_c_type:"GtkWidget*" ()
   in
   Alcotest.(check bool)
     "transfer-none list elements are ref_sunk" true
@@ -948,7 +948,7 @@ let test_list_transfer_none_gobject_elements_ref_sink_no_free () =
 let test_list_transfer_full_gobject_elements_plain () =
   let body =
     list_conv_body ~xfer:Gir_gen_lib.Types.TransferFull ~elem_name:"Widget"
-      ~elem_c_type:"GtkWidget*"
+      ~elem_c_type:"GtkWidget*" ()
   in
   Alcotest.(check bool)
     "owned GObject list elements are adopted without an extra ref" false
@@ -962,11 +962,85 @@ let test_list_transfer_full_string_elements_free_full () =
      freed alongside the nodes. *)
   let body =
     list_conv_body ~xfer:Gir_gen_lib.Types.TransferFull ~elem_name:"utf8"
-      ~elem_c_type:"gchar*"
+      ~elem_c_type:"gchar*" ()
   in
   Alcotest.(check bool)
     "transfer-full string list frees elements too" true
     (contains body "g_list_free_full(c_result, g_free)")
+
+(* ------------------------------------------------------------------ *)
+(* (return-aliases-instance): a transfer-full list whose elements ARE the
+   instance parameter the callee took ownership of. Only
+   pango_glyph_item_apply_attrs in the bundled GIRs. *)
+
+(* A value-like boxed record: g_boxed_copy'ing converter, so the transfer-full
+   path frees the owned originals beside the nodes. *)
+let ctx_with_glyph_item () =
+  let ctx = create_test_context () in
+  let glyph_item : Gir_gen_lib.Types.gir_record =
+    {
+      record_name = "GlyphItem";
+      c_type = "PangoGlyphItem";
+      glib_type_name = Some "PangoGlyphItem";
+      glib_get_type = Some "pango_glyph_item_get_type";
+      introspectable = true;
+      opaque = false;
+      disguised = false;
+      c_symbol_prefix = None;
+      is_gtype_struct_for = None;
+      fields = [];
+      constructors = [];
+      methods = [];
+      functions = [];
+      record_doc = None;
+      version = None;
+      os = None;
+    }
+  in
+  { ctx with records = glyph_item :: ctx.records }
+
+let test_list_transfer_full_boxed_elements_freed_by_default () =
+  let body =
+    list_conv_body ~ctx:(ctx_with_glyph_item ())
+      ~xfer:Gir_gen_lib.Types.TransferFull ~elem_name:"GlyphItem"
+      ~elem_c_type:"PangoGlyphItem*" ()
+  in
+  Alcotest.(check bool)
+    "value-like boxed elements are freed alongside the nodes" true
+    (contains body "g_boxed_free(pango_glyph_item_get_type()")
+
+let test_list_aliasing_instance_frees_nodes_only () =
+  (* The free loop above would free the pointer the instance's own wrapper
+     still owns: a double free of the caller's record on the next
+     collection, and a dangling `self` the moment the call returns. *)
+  let body =
+    list_conv_body ~aliases_instance:true ~ctx:(ctx_with_glyph_item ())
+      ~xfer:Gir_gen_lib.Types.TransferFull ~elem_name:"GlyphItem"
+      ~elem_c_type:"PangoGlyphItem*" ()
+  in
+  Alcotest.(check bool)
+    "no per-element free when the elements alias the instance" false
+    (contains body "g_boxed_free");
+  Alcotest.(check bool)
+    "the list nodes are still freed" true
+    (contains body "g_list_free(c_result)");
+  Alcotest.(check bool)
+    "and the generated C says why" true
+    (contains body "return-aliases-instance")
+
+(* The flag must not leak into transfer modes that do not free elements. *)
+let test_aliasing_instance_is_inert_on_transfer_container () =
+  let body =
+    list_conv_body ~aliases_instance:true ~ctx:(ctx_with_glyph_item ())
+      ~xfer:Gir_gen_lib.Types.TransferContainer ~elem_name:"GlyphItem"
+      ~elem_c_type:"PangoGlyphItem*" ()
+  in
+  let plain =
+    list_conv_body ~ctx:(ctx_with_glyph_item ())
+      ~xfer:Gir_gen_lib.Types.TransferContainer ~elem_name:"GlyphItem"
+      ~elem_c_type:"PangoGlyphItem*" ()
+  in
+  Alcotest.(check string) "transfer-container output is unchanged" plain body
 
 (* ========================================================================= *)
 (* Test Suite *)
@@ -1041,6 +1115,13 @@ let tests =
       test_list_transfer_full_gobject_elements_plain;
     Alcotest.test_case "List transfer-full strings use free_full" `Quick
       test_list_transfer_full_string_elements_free_full;
+    Alcotest.test_case "List transfer-full boxed elements are freed" `Quick
+      test_list_transfer_full_boxed_elements_freed_by_default;
+    Alcotest.test_case
+      "List aliasing its instance frees nodes only (return-aliases-instance)"
+      `Quick test_list_aliasing_instance_frees_nodes_only;
+    Alcotest.test_case "return-aliases-instance is inert on transfer-container"
+      `Quick test_aliasing_instance_is_inert_on_transfer_container;
     (* Header file naming tests (Stage 1: Phase 2) *)
     Alcotest.test_case "Header file uses <ns>_decls.h naming" `Quick
       test_header_file_naming;
