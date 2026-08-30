@@ -59,6 +59,7 @@ let check_unknown_entity_names ~entity_kind ~get_override_name ~get_entity_name
    Returns the filtered-and-versioned list. *)
 let apply_components_by_name ~(get_name : 'a -> string)
     ~(set_version : version_spec -> 'a -> 'a)
+    ?(set_nullable = fun (_ : string list) (item : 'a) -> item)
     ~(set_os : Os_filter.t -> 'a -> 'a) ~(overrides : component_override list)
     (components : 'a list) : 'a list =
   List.filter_map
@@ -67,6 +68,9 @@ let apply_components_by_name ~(get_name : 'a -> string)
       | Some { action = Some Ignore; _ } -> None
       | Some { action = Some (Set_version vs); os = comp_os; _ } ->
           let item' = set_version vs item in
+          Some (match comp_os with Some o -> set_os o item' | None -> item')
+      | Some { action = Some (Set_nullable targets); os = comp_os; _ } ->
+          let item' = set_nullable targets item in
           Some (match comp_os with Some o -> set_os o item' | None -> item')
       | Some { action = None; os = comp_os; _ } ->
           Some (match comp_os with Some o -> set_os o item | None -> item)
@@ -113,6 +117,46 @@ let enum_member_set_os o (m : gir_enum_member) = { m with member_os = Some o }
 let bitfield_member_set_os o (f : gir_bitfield_member) =
   { f with flag_os = Some o }
 
+(* Per-type set_nullable helpers.
+
+   Only methods, functions and properties have anything to be nullable, and the
+   default in [apply_components_by_name] leaves everything else alone. The GIR
+   carries the flag in two places for a method -- [gir_param.nullable] on a
+   parameter and [gir_type.nullable] on the return -- and generation reads the
+   two ORed together (see class_gen_property.ml), so setting either is enough
+   and setting the one the GIR would have set keeps the data honest. *)
+
+let type_as_nullable (t : gir_type) = { t with nullable = true }
+
+let params_as_nullable targets (params : gir_param list) =
+  List.map
+    (fun (p : gir_param) ->
+      if List.mem p.param_name targets then { p with nullable = true } else p)
+    params
+
+let method_set_nullable targets (m : gir_method) =
+  let m =
+    if List.mem "return" targets then
+      { m with return_type = type_as_nullable m.return_type }
+    else m
+  in
+  { m with parameters = params_as_nullable targets m.parameters }
+
+let function_set_nullable targets (f : gir_function) =
+  let f =
+    if List.mem "return" targets then
+      { f with return_type = type_as_nullable f.return_type }
+    else f
+  in
+  { f with parameters = params_as_nullable targets f.parameters }
+
+(* A property has exactly one type, and it is both what the generated getter
+   returns and what the generated setter takes, so [(nullable)] with no targets
+   is the whole of it. Naming a target here would be meaningless, and is
+   rejected by the caller below rather than silently ignored. *)
+let property_set_nullable _targets (p : gir_property) =
+  { p with prop_type = type_as_nullable p.prop_type }
+
 (* Per-entity helpers: apply component overrides to a surviving entity. *)
 
 let apply_class_components (ov : class_override) (cls : gir_class) : gir_class =
@@ -125,13 +169,15 @@ let apply_class_components (ov : class_override) (cls : gir_class) : gir_class =
   let methods =
     apply_components_by_name
       ~get_name:(fun (m : gir_method) -> m.method_name)
-      ~set_version:method_set_version ~set_os:method_set_os
+      ~set_version:method_set_version ~set_nullable:method_set_nullable
+      ~set_os:method_set_os
       ~overrides:ov.methods cls.methods
   in
   let properties =
     apply_components_by_name
       ~get_name:(fun (p : gir_property) -> p.prop_name)
-      ~set_version:property_set_version ~set_os:property_set_os
+      ~set_version:property_set_version ~set_nullable:property_set_nullable
+      ~set_os:property_set_os
       ~overrides:ov.properties cls.properties
   in
   let signals =
@@ -147,13 +193,15 @@ let apply_interface_components (ov : interface_override) (intf : gir_interface)
   let methods =
     apply_components_by_name
       ~get_name:(fun (m : gir_method) -> m.method_name)
-      ~set_version:method_set_version ~set_os:method_set_os
+      ~set_version:method_set_version ~set_nullable:method_set_nullable
+      ~set_os:method_set_os
       ~overrides:ov.methods intf.methods
   in
   let properties =
     apply_components_by_name
       ~get_name:(fun (p : gir_property) -> p.prop_name)
-      ~set_version:property_set_version ~set_os:property_set_os
+      ~set_version:property_set_version ~set_nullable:property_set_nullable
+      ~set_os:property_set_os
       ~overrides:ov.properties intf.properties
   in
   let signals =
@@ -181,13 +229,15 @@ let apply_record_components (ov : record_override) (rec_ : gir_record) :
   let methods =
     apply_components_by_name
       ~get_name:(fun (m : gir_method) -> m.method_name)
-      ~set_version:method_set_version ~set_os:method_set_os
+      ~set_version:method_set_version ~set_nullable:method_set_nullable
+      ~set_os:method_set_os
       ~overrides:ov.methods rec_.methods
   in
   let functions =
     apply_components_by_name
       ~get_name:(fun (f : gir_function) -> f.function_name)
-      ~set_version:function_set_version ~set_os:function_set_os
+      ~set_version:function_set_version ~set_nullable:function_set_nullable
+      ~set_os:function_set_os
       ~overrides:ov.functions rec_.functions
   in
   { rec_ with fields; constructors; methods; functions }
@@ -202,7 +252,8 @@ let apply_enum_components (ov : enum_override) (enm : gir_enum) : gir_enum =
   let functions =
     apply_components_by_name
       ~get_name:(fun (f : gir_function) -> f.function_name)
-      ~set_version:function_set_version ~set_os:function_set_os
+      ~set_version:function_set_version ~set_nullable:function_set_nullable
+      ~set_os:function_set_os
       ~overrides:ov.functions enm.functions
   in
   { enm with members; functions }
@@ -251,6 +302,18 @@ let apply_entity_overrides ~get_entity_name ~get_override_name ~get_action
             Some
               (maybe_apply_os
                  (apply_components ov (set_version vs.vs_version entity)))
+        | Some (Set_nullable _) ->
+            (* An entity is a class, record or enum: it has no type of its own
+               to be nullable. The qualifier belongs on one of its methods or
+               properties, so say so and generate the entity unchanged rather
+               than dropping it. *)
+            warnings :=
+              Printf.sprintf
+                "(nullable) on '%s' has no effect: put it on a method, \
+                 function or property"
+                (get_entity_name entity)
+              :: !warnings;
+            Some (maybe_apply_os (apply_components ov entity))
         | None -> Some (maybe_apply_os (apply_components ov entity)))
   in
   let processed = List.filter_map process all_entities in
@@ -412,6 +475,12 @@ let apply_function_overrides ~(function_overrides : component_override list)
                 version_namespace = vs.vs_namespace;
               }
             in
+            Some
+              (match comp_os with
+              | Some o -> { fn' with os = Some o }
+              | None -> fn')
+        | Some { action = Some (Set_nullable targets); os = comp_os; _ } ->
+            let fn' = function_set_nullable targets fn in
             Some
               (match comp_os with
               | Some o -> { fn' with os = Some o }

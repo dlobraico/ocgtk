@@ -8,7 +8,10 @@ type version_spec = { vs_version : string; vs_namespace : string option }
     means "use the current library's check macro"; [vs_namespace = Some "Pango"]
     means "use PANGO_VERSION_CHECK". *)
 
-type override_action = Ignore | Set_version of version_spec
+type override_action =
+  | Ignore
+  | Set_version of version_spec
+  | Set_nullable of string list
 [@@deriving sexp, eq]
 
 type component_override = {

@@ -88,9 +88,32 @@ let build_os_filter ~context os_vals not_os_vals =
              message = "Cannot mix (os ...) and (not_os ...) on the same entity";
            })
 
+(* (nullable)                  — a property's own type
+   (nullable return)           — a method's or function's return value
+   (nullable name setting ...) — those parameters by name
+
+   The names are not validated here: the parser does not have the GIR in hand.
+   Override_apply warns about any that match nothing, the same way it warns
+   about an unknown method or class name. *)
+let parse_nullable_targets ~comp_name sexp_args =
+  let rec go acc = function
+    | [] -> Ok (Set_nullable (List.rev acc))
+    | Sexp.Atom target :: rest -> go (target :: acc) rest
+    | _ ->
+        Error
+          (Invalid_format
+             {
+               location = Printf.sprintf "%s (nullable)" comp_name;
+               message =
+                 "Expected (nullable), (nullable return) or (nullable \
+                  <param-name> ...)";
+             })
+  in
+  go [] sexp_args
+
 (** Parse optional qualifiers from a component body: (ignore), (version ...),
-    (os "..."), (not_os "..."). Returns [(action, os)] where both are options.
-*)
+    (nullable ...), (os "..."), (not_os "..."). Returns [(action, os)] where
+    both are options. *)
 let parse_component_qualifiers ~comp_name body =
   let rec go action os_vals not_os_vals = function
     | [] -> (
@@ -106,6 +129,11 @@ let parse_component_qualifiers ~comp_name body =
         match parse_version_spec ~comp_name args with
         | Error e -> Error e
         | Ok a -> go (Some a) os_vals not_os_vals rest)
+    | Sexp.Atom "nullable" :: rest -> go (Some (Set_nullable [])) os_vals not_os_vals rest
+    | Sexp.List (Sexp.Atom "nullable" :: args) :: rest -> (
+        match parse_nullable_targets ~comp_name args with
+        | Error e -> Error e
+        | Ok a -> go (Some a) os_vals not_os_vals rest)
     | Sexp.List [ Sexp.Atom "os"; Sexp.Atom os_val ] :: rest ->
         go action (os_val :: os_vals) not_os_vals rest
     | Sexp.List [ Sexp.Atom "not_os"; Sexp.Atom os_val ] :: rest ->
@@ -117,8 +145,8 @@ let parse_component_qualifiers ~comp_name body =
                location = Printf.sprintf "%s" comp_name;
                message =
                  Printf.sprintf
-                   "Unknown qualifier '%s'; expected ignore, version, os, or \
-                    not_os"
+                   "Unknown qualifier '%s'; expected ignore, version, \
+                    nullable, os, or not_os"
                    k;
              })
     | _ :: rest -> go action os_vals not_os_vals rest
@@ -147,7 +175,7 @@ let parse_component ~entity_name sexp =
                  location = Printf.sprintf "%s %s" entity_name comp_name;
                  message =
                    "Expected at least one qualifier: (ignore), (version \
-                    \"X.Y\"), or (os \"...\")";
+                    \"X.Y\"), (nullable ...), or (os \"...\")";
                })
       | Ok (action, os) -> Ok { component_name = comp_name; action; os })
   | _ ->
@@ -195,7 +223,8 @@ let extract_os_from_body ~context body =
   build_os_filter ~context os_vals not_os_vals
 
 (** Validate that every list-form element in an entity body starts with one of
-    [valid_kinds] (or is an action marker like [ignore] / [version] / [os]).
+    [valid_kinds] (or is an action marker like [ignore] / [version] /
+    [nullable] / [os]).
     Returns [Error (Unknown_component_kind ...)] on the first unrecognised kind.
 *)
 let validate_body_elements ~entity_name ~valid_kinds body =
@@ -209,8 +238,8 @@ let validate_body_elements ~entity_name ~valid_kinds body =
         | Sexp.List (Sexp.Atom k :: _) ->
             if
               List.mem k valid_kinds || String.equal k "ignore"
-              || String.equal k "version" || String.equal k "os"
-              || String.equal k "not_os"
+              || String.equal k "version" || String.equal k "nullable"
+              || String.equal k "os" || String.equal k "not_os"
             then check rest
             else
               Error

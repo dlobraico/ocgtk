@@ -12,7 +12,25 @@ type version_spec = { vs_version : string; vs_namespace : string option }
     [vs_namespace = Some "Pango"] means use [PANGO_VERSION_CHECK]. *)
 
 (** What to do for a specific entity or sub-component. *)
-type override_action = Ignore | Set_version of version_spec
+type override_action =
+  | Ignore
+  | Set_version of version_spec
+  | Set_nullable of string list
+      (** Correct a missing GIR [nullable="1"] annotation. The payload names
+          what may be NULL: parameter names for a method or function, the
+          literal ["return"] for its return value, and the empty list for a
+          property (whose one type is both what the getter returns and what
+          the setter accepts).
+
+          This exists because the annotation is genuinely absent from the GIR
+          for C functions that document NULL as meaningful --
+          [gtk_widget_set_name] and [gtk_stack_page_set_title] both accept it
+          (and their [glib:get-property] partners are annotated nullable),
+          and [GtkPasswordEntry:placeholder-text] carries
+          [default-value="NULL"] with no nullable flag. The generator honours
+          [nullable] correctly everywhere it is present; nothing but the input
+          data is wrong, so the correction belongs in the override table
+          rather than in a hand-patched stub, and it survives regeneration. *)
 [@@deriving sexp, eq]
 
 type component_override = {

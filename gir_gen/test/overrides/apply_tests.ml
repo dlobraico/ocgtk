@@ -657,6 +657,162 @@ let test_combined_class_and_component () =
   let m = hd_exn "Expected one method" surviving.methods in
   Alcotest.(check string) "remaining method" "clicked" m.method_name
 
+
+(* (nullable ...) — restores a nullable="1" the GIR should have carried.
+   Generation reads gir_param.nullable and gir_type.nullable everywhere; the
+   only thing that was missing was a way to say so from the override file. *)
+
+let nullable_component ~name ~targets =
+  make_component ~action:(Some (Set_nullable targets)) ~name ()
+
+let string_setter ~name ~param =
+  Type_factory.make_gir_method ~method_name:name
+    ~c_identifier:("gtk_test_" ^ name) ~return_type:Type_factory.void_type
+    ~parameters:[ Type_factory.make_string_param ~param_name:param () ]
+    ()
+
+let apply_to_class cls overrides =
+  Gir_gen_lib.Override_apply.apply_overrides ~overrides ~classes:[ cls ]
+    ~interfaces:[] ~enums:[] ~bitfields:[] ~records:[] ~functions:[]
+
+let test_method_param_nullable () =
+  let m = string_setter ~name:"set_name" ~param:"name" in
+  let cls =
+    make_class ~name:"Widget" ~version:None ~methods:[ m ] ~constructors:[]
+      ~properties:[] ~signals:[]
+  in
+  let overrides =
+    make_library_overrides ~name:"Gtk"
+      ~classes:
+        [
+          make_class_override ~name:"Widget"
+            ~methods:[ nullable_component ~name:"set_name" ~targets:[ "name" ] ]
+            ();
+        ]
+      ()
+  in
+  let result = apply_to_class cls overrides in
+  let cls' = hd_exn "Expected the class to survive" result.classes in
+  let m' = hd_exn "Expected the method to survive" cls'.methods in
+  let p = hd_exn "Expected the parameter" m'.parameters in
+  Alcotest.(check bool) "param nullable" true p.nullable;
+  Alcotest.(check bool) "return untouched" false m'.return_type.nullable
+
+let test_method_only_named_params_nullable () =
+  let m =
+    Type_factory.make_gir_method ~method_name:"set_pair"
+      ~c_identifier:"gtk_test_set_pair" ~return_type:Type_factory.void_type
+      ~parameters:
+        [
+          Type_factory.make_string_param ~param_name:"a" ();
+          Type_factory.make_string_param ~param_name:"b" ();
+        ]
+      ()
+  in
+  let cls =
+    make_class ~name:"Widget" ~version:None ~methods:[ m ] ~constructors:[]
+      ~properties:[] ~signals:[]
+  in
+  let overrides =
+    make_library_overrides ~name:"Gtk"
+      ~classes:
+        [
+          make_class_override ~name:"Widget"
+            ~methods:[ nullable_component ~name:"set_pair" ~targets:[ "b" ] ]
+            ();
+        ]
+      ()
+  in
+  let result = apply_to_class cls overrides in
+  let cls' = hd_exn "Expected the class to survive" result.classes in
+  let m' = hd_exn "Expected the method to survive" cls'.methods in
+  let a =
+    find_exn "param a"
+      (fun (p : Gir_gen_lib.Types.gir_param) -> String.equal p.param_name "a")
+      m'.parameters
+  in
+  let b =
+    find_exn "param b"
+      (fun (p : Gir_gen_lib.Types.gir_param) -> String.equal p.param_name "b")
+      m'.parameters
+  in
+  Alcotest.(check bool) "a untouched" false a.nullable;
+  Alcotest.(check bool) "b nullable" true b.nullable
+
+let test_method_return_nullable () =
+  let m =
+    Type_factory.make_string_method ~method_name:"get_thing"
+      ~c_identifier:"gtk_test_get_thing" ()
+  in
+  let cls =
+    make_class ~name:"Widget" ~version:None ~methods:[ m ] ~constructors:[]
+      ~properties:[] ~signals:[]
+  in
+  let overrides =
+    make_library_overrides ~name:"Gtk"
+      ~classes:
+        [
+          make_class_override ~name:"Widget"
+            ~methods:
+              [ nullable_component ~name:"get_thing" ~targets:[ "return" ] ]
+            ();
+        ]
+      ()
+  in
+  let result = apply_to_class cls overrides in
+  let cls' = hd_exn "Expected the class to survive" result.classes in
+  let m' = hd_exn "Expected the method to survive" cls'.methods in
+  Alcotest.(check bool) "return nullable" true m'.return_type.nullable
+
+let test_property_nullable () =
+  let prop =
+    Type_factory.make_gir_property ~prop_name:"placeholder-text"
+      ~prop_type:Type_factory.utf8_type ()
+  in
+  let cls =
+    make_class ~name:"PasswordEntry" ~version:None ~methods:[] ~constructors:[]
+      ~properties:[ prop ] ~signals:[]
+  in
+  let overrides =
+    make_library_overrides ~name:"Gtk"
+      ~classes:
+        [
+          make_class_override ~name:"PasswordEntry"
+            ~properties:
+              [ nullable_component ~name:"placeholder-text" ~targets:[] ]
+            ();
+        ]
+      ()
+  in
+  let result = apply_to_class cls overrides in
+  let cls' = hd_exn "Expected the class to survive" result.classes in
+  let p = hd_exn "Expected the property to survive" cls'.properties in
+  Alcotest.(check bool) "property type nullable" true p.prop_type.nullable
+
+(* A nullable override must not remove anything: this is the difference from
+   (ignore), and the one that would bite silently. *)
+let test_nullable_keeps_the_component () =
+  let m = string_setter ~name:"set_name" ~param:"name" in
+  let other = string_setter ~name:"set_other" ~param:"x" in
+  let cls =
+    make_class ~name:"Widget" ~version:None ~methods:[ m; other ]
+      ~constructors:[] ~properties:[] ~signals:[]
+  in
+  let overrides =
+    make_library_overrides ~name:"Gtk"
+      ~classes:
+        [
+          make_class_override ~name:"Widget"
+            ~methods:[ nullable_component ~name:"set_name" ~targets:[ "name" ] ]
+            ();
+        ]
+      ()
+  in
+  let result = apply_to_class cls overrides in
+  let cls' = hd_exn "Expected the class to survive" result.classes in
+  Alcotest.(check int) "both methods kept" 2 (List.length cls'.methods);
+  Alcotest.(check int) "nothing ignored" 0 (List.length result.ignored_entities)
+
 let test_suite =
   [
     ("class ignore", `Quick, test_class_ignore);
@@ -691,4 +847,11 @@ let test_suite =
       `Quick,
       test_class_ignore_no_component_warnings );
     ("combined class and component", `Quick, test_combined_class_and_component);
+    ("method param nullable", `Quick, test_method_param_nullable);
+    ( "method nullable names only the listed params",
+      `Quick,
+      test_method_only_named_params_nullable );
+    ("method return nullable", `Quick, test_method_return_nullable);
+    ("property nullable", `Quick, test_property_nullable);
+    ("nullable keeps the component", `Quick, test_nullable_keeps_the_component);
   ]

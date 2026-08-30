@@ -550,6 +550,104 @@ let test_suite_roundtrip =
     ("complex", `Quick, test_roundtrip_complex);
   ]
 
+
+(* (nullable ...) — corrects a missing GIR nullable="1". The parser does not
+   see the GIR, so it does not validate the target names; that is
+   Override_apply's job (and it warns, see apply_tests). *)
+
+let test_nullable_on_method_param () =
+  let ov =
+    parse_ok
+      "(overrides (library \"Gtk\") (class Widget (method set_name (nullable \
+       name))))"
+  in
+  let c = hd_exn "Expected one class" ov.classes in
+  let m = hd_exn "Expected one method" c.methods in
+  Alcotest.(check string) "method" "set_name" m.component_name;
+  match m.action with
+  | Some (Set_nullable [ "name" ]) -> ()
+  | _ -> Alcotest.fail "Expected Some (Set_nullable [\"name\"])"
+
+let test_nullable_on_return () =
+  let ov =
+    parse_ok
+      "(overrides (library \"Gtk\") (class Widget (method get_thing (nullable \
+       return))))"
+  in
+  let c = hd_exn "Expected one class" ov.classes in
+  let m = hd_exn "Expected one method" c.methods in
+  match m.action with
+  | Some (Set_nullable [ "return" ]) -> ()
+  | _ -> Alcotest.fail "Expected Some (Set_nullable [\"return\"])"
+
+let test_nullable_multiple_targets () =
+  let ov =
+    parse_ok
+      "(overrides (library \"Gtk\") (class Widget (method set_both (nullable a \
+       b return))))"
+  in
+  let c = hd_exn "Expected one class" ov.classes in
+  let m = hd_exn "Expected one method" c.methods in
+  match m.action with
+  | Some (Set_nullable [ "a"; "b"; "return" ]) -> ()
+  | _ -> Alcotest.fail "Expected three targets, in order"
+
+(* A property has one type, and it is both what the getter returns and what
+   the setter takes, so the bare form carries no target. *)
+let test_nullable_bare_on_property () =
+  let ov =
+    parse_ok
+      "(overrides (library \"Gtk\") (class PasswordEntry (property \
+       placeholder-text (nullable))))"
+  in
+  let c = hd_exn "Expected one class" ov.classes in
+  let p = hd_exn "Expected one property" c.properties in
+  Alcotest.(check string) "property" "placeholder-text" p.component_name;
+  match p.action with
+  | Some (Set_nullable []) -> ()
+  | _ -> Alcotest.fail "Expected Some (Set_nullable [])"
+
+let test_nullable_alongside_os () =
+  let ov =
+    parse_ok
+      "(overrides (library \"Gtk\") (class Widget (method set_name (nullable \
+       name) (os \"linux\"))))"
+  in
+  let c = hd_exn "Expected one class" ov.classes in
+  let m = hd_exn "Expected one method" c.methods in
+  Alcotest.(check bool) "os kept" true (Option.is_some m.os);
+  match m.action with
+  | Some (Set_nullable [ "name" ]) -> ()
+  | _ -> Alcotest.fail "Expected the nullable action to survive an (os ...)"
+
+(* The qualifier is recognised inside an entity body, not just parsed: before
+   validate_body_elements learned about it this was an Unknown_component_kind. *)
+let test_nullable_is_a_known_qualifier () =
+  match
+    Gir_gen_lib.Override_parser.parse_overrides_from_string
+      "(overrides (library \"Gtk\") (class Widget (method set_name (nullable \
+       name))))"
+  with
+  | Ok _ -> ()
+  | Error e ->
+      Alcotest.fail
+        (Printf.sprintf "nullable rejected as a qualifier: %s"
+           (Gir_gen_lib.Override_parser.format_error e))
+
+let test_nullable_bad_target () =
+  let e =
+    parse_err
+      "(overrides (library \"Gtk\") (class Widget (method set_name (nullable \
+       (name)))))"
+  in
+  let msg = Gir_gen_lib.Override_parser.format_error e in
+  let contains hay needle =
+    let n = String.length needle and h = String.length hay in
+    let rec go i = i + n <= h && (String.sub hay i n = needle || go (i + 1)) in
+    go 0
+  in
+  Alcotest.(check bool) "error mentions nullable" true (contains msg "nullable")
+
 let test_suite =
   [
     ("minimal", `Quick, test_minimal);
@@ -579,6 +677,15 @@ let test_suite =
     ("malformed_sexp", `Quick, test_malformed_sexp);
     ("not_overrides_form", `Quick, test_not_overrides_form);
     ("bad_component_action", `Quick, test_bad_component_action);
+    ("nullable_on_method_param", `Quick, test_nullable_on_method_param);
+    ("nullable_on_return", `Quick, test_nullable_on_return);
+    ("nullable_multiple_targets", `Quick, test_nullable_multiple_targets);
+    ("nullable_bare_on_property", `Quick, test_nullable_bare_on_property);
+    ("nullable_alongside_os", `Quick, test_nullable_alongside_os);
+    ( "nullable_is_a_known_qualifier",
+      `Quick,
+      test_nullable_is_a_known_qualifier );
+    ("nullable_bad_target", `Quick, test_nullable_bad_target);
     ("empty_class", `Quick, test_empty_class);
     ("many_components", `Quick, test_many_components);
     ("single_os_on_method", `Quick, test_single_os_on_method);

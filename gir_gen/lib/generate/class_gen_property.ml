@@ -77,6 +77,17 @@ let generate_property_methods ~ctx ~module_name ~current_layer2_module ~seen
   let generate_setter _prop prop_snake =
     let method_name = "set_" ^ prop_snake |> Utils.sanitize_identifier in
 
+    (* A nullable property is [X option] at layer 1 too -- the generated
+       external takes the option -- so the option is threaded through rather
+       than taken apart. Unwrapping it here used to produce
+       [match v with Some v -> set obj v | None -> set obj None], which hands
+       the layer-1 setter a bare [X] in the [Some] branch and does not
+       typecheck; with a layer-2 class in play it also applied the [#as_x]
+       accessor to the option itself. Nothing exercised it: every nullable
+       property in the GIRs this generates from also has explicit accessor
+       methods, which take the (correct) class_gen_method path, so the first
+       property-only one -- GtkPasswordEntry:placeholder-text, via the
+       nullable override -- is what surfaced it. *)
     let method_params_expr, value_resolve_expr, impl_wrapper =
       match
         Type_mappings.find_type_mapping_for_gir_type ~ctx prop.prop_type
@@ -88,19 +99,18 @@ let generate_property_methods ~ctx ~module_name ~current_layer2_module ~seen
             |> Option.value
                  ~default:(class_info.class_module ^ "." ^ class_info.class_type)
           in
-          ( sprintf ": %s -> unit " class_ref,
-            "v#" ^ class_info.class_layer1_accessor,
-            "fun v -> " )
+          if prop.prop_type.nullable then
+            ( sprintf ": %s option -> unit " class_ref,
+              sprintf "(Option.map (fun v -> v#%s) v)"
+                class_info.class_layer1_accessor,
+              "fun v -> " )
+          else
+            ( sprintf ": %s -> unit " class_ref,
+              "v#" ^ class_info.class_layer1_accessor,
+              "fun v -> " )
       | _ -> ("v", "v", "")
     in
-    let impl =
-      if prop.prop_type.nullable then
-        sprintf
-          "match %s with | Some v -> %s.set_%s obj v | None -> %s.set_%s obj \
-           None"
-          value_resolve_expr module_name prop_snake module_name prop_snake
-      else sprintf "%s.set_%s obj %s" module_name prop_snake value_resolve_expr
-    in
+    let impl = sprintf "%s.set_%s obj %s" module_name prop_snake value_resolve_expr in
     sprintf "  method %s %s = %s %s\n" method_name method_params_expr
       impl_wrapper impl
   in
@@ -109,14 +119,15 @@ let generate_property_methods ~ctx ~module_name ~current_layer2_module ~seen
 let generate_property_signatures ~ctx ~class_name ~methods ~seen
     ~current_layer2_module ~same_cluster_classes (prop : gir_property) =
   let generate_getter _prop prop_snake =
+    (* [resolve_ocaml_type] already appends the [option] for a nullable type
+       (and [map_param_sig], which the setter signature below uses, goes
+       through it for exactly that reason). Appending a second one here gave
+       [string option option] the moment a nullable property reached this
+       path. *)
     let ocaml_type =
-      match
-        Class_gen_type_resolution.resolve_ocaml_type ~ctx ~current_layer2_module
-          ~gir_type:prop.prop_type
-      with
-      | None -> ""
-      | Some ocaml_type ->
-          if prop.prop_type.nullable then ocaml_type ^ " option" else ocaml_type
+      Class_gen_type_resolution.resolve_ocaml_type ~ctx ~current_layer2_module
+        ~gir_type:prop.prop_type
+      |> Option.value ~default:""
     in
     let method_name = prop_snake |> Utils.sanitize_identifier in
     sprintf "    method %s : %s\n" method_name ocaml_type

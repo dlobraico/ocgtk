@@ -1594,6 +1594,9 @@ let render_component ~kind (c : Gir_gen_lib.Override_types.component_override) =
       sprintf "    (%s %s (ignore))" kind c.component_name
   | Some (Gir_gen_lib.Override_types.Set_version vs) ->
       sprintf "    (%s %s (version \"%s\"))" kind c.component_name vs.vs_version
+  | Some (Gir_gen_lib.Override_types.Set_nullable targets) ->
+      sprintf "    (%s %s (nullable%s))" kind c.component_name
+        (String.concat ~sep:"" (List.map ~f:(sprintf " %s") targets))
   | None -> sprintf "    (%s %s)" kind c.component_name
 
 (* Render an enum override entry, merging existing ignores with fresh version data.
@@ -1608,6 +1611,7 @@ let render_enum_entry entity_kind component_kind entity_name entity_action
   | Some Gir_gen_lib.Override_types.Ignore -> bprintf buf "    (ignore)\n"
   | Some (Gir_gen_lib.Override_types.Set_version vs) ->
       bprintf buf "    (version \"%s\")\n" vs.vs_version
+  | Some (Gir_gen_lib.Override_types.Set_nullable _) -> ()
   | None -> ());
   List.iter
     ~f:(fun c -> bprintf buf "%s\n" (render_component ~kind:component_kind c))
@@ -1650,7 +1654,9 @@ let merge_version_entities ~entity_kind ~component_kind ~existing ~gir_versions
                 ~f:(fun (c : Gir_gen_lib.Override_types.component_override) ->
                   match c.action with
                   | Some Gir_gen_lib.Override_types.Ignore -> true
-                  | Some (Gir_gen_lib.Override_types.Set_version _) | None ->
+                  | Some (Gir_gen_lib.Override_types.Set_version _)
+                  | Some (Gir_gen_lib.Override_types.Set_nullable _)
+                  | None ->
                       false)
                 (get_components ov)
             in
@@ -1753,6 +1759,7 @@ let generate_overrides gir_file output_file =
       | Some Gir_gen_lib.Override_types.Ignore -> bprintf buf2 "    (ignore)\n"
       | Some (Gir_gen_lib.Override_types.Set_version vs) ->
           bprintf buf2 "    (version \"%s\")\n" vs.vs_version
+      | Some (Gir_gen_lib.Override_types.Set_nullable _) -> ()
       | None -> ());
       List.iter
         ~f:(fun c ->
@@ -1835,7 +1842,10 @@ let generate_overrides gir_file output_file =
            ~f:(fun (c : Gir_gen_lib.Override_types.component_override) ->
              match c.action with
              | Some Gir_gen_lib.Override_types.Ignore -> true
-             | Some (Gir_gen_lib.Override_types.Set_version _) | None -> false)
+             | Some (Gir_gen_lib.Override_types.Set_version _)
+             | Some (Gir_gen_lib.Override_types.Set_nullable _)
+             | None ->
+                 false)
            o.fields));
 
   Buffer.add_string buf ")\n";
