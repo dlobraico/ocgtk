@@ -4,6 +4,73 @@ All notable changes to **ocgtk** are documented here. Entries are grouped by
 release; the `0.1~preview*` series is the initial preview track toward a
 usable OCaml GTK 4 binding library.
 
+## [Unreleased]
+
+### Behaviour change — signal handlers reached from a GObject finaliser no longer run
+
+**If you connect a handler to a signal an object's `dispose` emits — `destroy`
+on a `GtkWidget`, `unrealize`, `unmap`, any `notify::` — that handler now stops
+firing when the object is disposed by the OCaml collector.** It is dropped, and
+the binding says so once per process at `G_LOG_LEVEL_MESSAGE`. Handlers on
+objects you dispose yourself, or signals you emit yourself, are untouched.
+
+This is not only a crash fix, and it is not a no-op for existing code. Before,
+such a handler ran — measured, ten times out of ten for a handler that did not
+allocate. Anything you used `destroy` or `notify::` for as cleanup (removing
+yourself from a registry, decrementing a live-object count, flushing state) now
+silently stops happening.
+
+Why it cannot keep running: the collector calls a wrapper's custom-block
+finaliser, the finaliser's `g_object_unref` can be the last one, GTK's dispose
+emits, and the marshaller then allocates in the OCaml heap and calls back into
+OCaml — from inside a collection. That is not supported: a `destroy` handler
+allocating a couple of hundred words segfaults (three runs, three segfaults),
+and on one run a single word was enough, so no author can reason about the
+threshold. The only alternatives were to run it anyway (the segfault) or to
+defer every wrapper's unref to a `g_idle_add`, which would make disposal
+conditional on a main loop actually iterating and leak in any program without
+one.
+
+**What to do instead:** disconnect the handler before the object can become
+collectable, or hang the cleanup off something whose lifetime you control.
+
+Three finaliser paths hold the guard — the GObject wrapper's own
+`g_object_unref`, `g_value_unset` on an object-typed `GValue`, and
+`g_boxed_free` — so a GValue or a boxed record that owns the last reference is
+covered too.
+
+### Fixed
+
+- **Bare `GObject.Object` / `GObject.InitiallyUnowned` are now treated as
+  GObjects for ownership.** Both were mapped with `Ts_none`, which read as
+  "ownership-agnostic value", so a *borrowed* bare GObject was wrapped without
+  taking a reference while the wrapper's finaliser unrefs unconditionally — one
+  unbalanced unref per call. Twelve borrowed returns (`gtk_builder_get_object`,
+  `gtk_widget_get_template_child`, `gtk_drop_down_get_selected_item`,
+  `g_task_get_source_object`, …) and the elements of
+  `gtk_builder_get_objects` now take one. Symptom before the fix: GtkBuilder's
+  own objects disposed under it, then GtkBox's dispose drain loop spinning on a
+  freed child forever.
+- **`Glyph_item.apply_attrs` no longer frees the record its caller owns.**
+  `pango_glyph_item_apply_attrs` reuses its instance parameter as one of the
+  returned elements — stated only in the GIR's prose — so the transfer-full
+  cleanup path was freeing a pointer the caller's wrapper still owned. A new
+  `(return-aliases-instance)` override records the fact; see
+  `architecture/gir_gen/overrides.md`.
+- The elements of `transfer-ownership="container"` list returns take a
+  reference before they are wrapped (21 sites), and 279 constructors over a
+  plain `GObject` no longer `g_object_ref_sink` a reference the constructor
+  already transferred.
+
+### Generator (gir_gen)
+
+- New override actions: `(nullable ...)`, correcting a missing GIR
+  `nullable="1"`, and `(return-aliases-instance)`. A qualifier written on a
+  component kind it does nothing on — `(nullable ...)` on a constructor,
+  signal, enum member or record field, a named target on a property's
+  `(nullable)`, `(return-aliases-instance)` on anything but a method — is now a
+  parse error rather than a silent no-op.
+
 ## [0.1~preview2] — 2026-06-24
 
 Completes **Milestone 2 (signal handling with parameters)** and brings broad
