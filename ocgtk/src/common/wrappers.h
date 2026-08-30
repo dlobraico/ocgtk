@@ -41,6 +41,40 @@
 #define integers_copy_uint64(x) Val_uint64((uint64_t)(x))
 
 /* ==================================================================== */
+/* Finalizer re-entry guard                                             */
+/* ==================================================================== */
+
+/* Non-zero while a GObject wrapper's custom-block finalizer is inside
+ * g_object_unref, i.e. while the OCaml collector may be provoking a GTK
+ * dispose. Dispose emits signals (`destroy` on every GtkWidget, `notify::`
+ * on whatever it clears), and any of those that reaches a closure this
+ * binding created would land in ml_closure_marshal, which allocates an argv
+ * record and calls back into OCaml -- from inside a collection. That is not
+ * something the runtime supports: measured, a destroy handler that allocates
+ * a couple of hundred words segfaults. The marshaller reads this counter and
+ * drops such an emission instead.
+ *
+ * A counter rather than a flag because one collection finalizes many
+ * wrappers and a dispose can drop the last reference to another wrapped
+ * object, nesting the guard.
+ *
+ * Thread-local rather than process-wide: the collector runs a finalizer on
+ * whichever thread triggered the collection, and the dispose it provokes
+ * emits on that same thread, so a per-thread counter suppresses exactly the
+ * unsafe emissions. A global would let a collection on one thread silence a
+ * legitimate emission on another. Compilers without __thread fall back to a
+ * plain global, which is conservative in the safe direction (it can only
+ * refuse more emissions, never allow an unsafe one) and matches the
+ * single-threaded use GTK requires anyway. */
+#if defined(__GNUC__) || defined(__clang__)
+#define OCGTK_THREAD_LOCAL __thread
+#else
+#define OCGTK_THREAD_LOCAL
+#endif
+
+extern OCGTK_THREAD_LOCAL int ocgtk_gobject_finalizer_depth;
+
+/* ==================================================================== */
 /* GIR record helpers                                                   */
 /* ==================================================================== */
 

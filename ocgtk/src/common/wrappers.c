@@ -104,10 +104,28 @@ CAMLexport const void *ml_gir_record_ptr_val(value v, const char *type_name) {
 /* GObject helpers with automatic reference counting                    */
 /* ==================================================================== */
 
+/* See wrappers.h. Non-zero only between the two statements below. */
+OCGTK_THREAD_LOCAL int ocgtk_gobject_finalizer_depth = 0;
+
 static void finalize_gobject(value v) {
     void *ptr = *((void**)Data_custom_val(v));
     if (ptr != NULL) {
+        /* This unref can be the last one, in which case GTK runs dispose and
+         * dispose emits signals -- while we are inside a custom-block
+         * finalizer, i.e. inside the OCaml collector. ml_closure_marshal
+         * checks this counter and refuses to call back into OCaml (which
+         * would allocate, re-entering the collector) for the duration.
+         *
+         * The unref itself is not deferred to a g_idle_add: that would make
+         * every wrapper's disposal wait on a main loop actually iterating, so
+         * a program (or a test) that has none would never free anything, and
+         * it would move destruction to an arbitrary later point that callers
+         * observing ref counts cannot predict. Refusing the callback keeps
+         * the lifetime exactly where it was and costs only the handler, which
+         * could not have run safely in any case. */
+        ocgtk_gobject_finalizer_depth++;
         g_object_unref(G_OBJECT(ptr));
+        ocgtk_gobject_finalizer_depth--;
     }
 }
 

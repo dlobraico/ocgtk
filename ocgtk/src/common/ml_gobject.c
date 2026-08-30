@@ -743,6 +743,38 @@ static void ml_closure_marshal(GClosure *closure,
                                  gpointer invocation_hint,
                                  gpointer marshal_data)
 {
+    /* Before anything that touches the OCaml runtime: if a GObject wrapper's
+     * custom-block finalizer is unreffing right now, we are inside the
+     * collector, and everything below this point -- caml_alloc for the argv
+     * record, ml_g_value_new, caml_callback_exn -- allocates in the OCaml
+     * heap. Doing that from a finalizer re-enters the collector and
+     * segfaults (measured: a `destroy` handler allocating ~200 words, three
+     * runs, three crashes). The handler cannot be run safely here, so the
+     * emission is dropped and said out loud.
+     *
+     * What reaches this branch is a signal a dispose emitted -- `destroy` on
+     * a GtkWidget the collector has just dropped the last reference to, and
+     * the `notify::`s dispose fires while clearing properties. A handler on
+     * such a signal is unreachable by construction once its object is being
+     * collected, so nothing that could observe the result is still alive; the
+     * warning is for the developer who connected it. Emissions on live
+     * objects are untouched: the counter is non-zero only inside
+     * finalize_gobject's own g_object_unref. */
+    if (ocgtk_gobject_finalizer_depth > 0) {
+        const char *signal_name = NULL;
+        if (invocation_hint != NULL) {
+            GSignalInvocationHint *hint = (GSignalInvocationHint *)invocation_hint;
+            signal_name = g_signal_name(hint->signal_id);
+        }
+        g_warning("ocgtk: dropping a \"%s\" emission that reached an OCaml "
+                  "handler from inside a GObject finalizer -- the handler "
+                  "cannot run while the collector is on the stack. Do not "
+                  "connect handlers to signals an object's dispose emits, or "
+                  "disconnect them before the object becomes collectable.",
+                  signal_name != NULL ? signal_name : "(unknown)");
+        return;
+    }
+
     CAMLparam0();
     CAMLlocal5(argv_val, result_val, callback_val, result, exn);
     CAMLlocal1(args_val);
