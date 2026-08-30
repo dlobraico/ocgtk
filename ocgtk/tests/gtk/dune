@@ -69,6 +69,11 @@
  (libraries ocgtk.gtk alcotest gtk_test_helpers))
 
 (test
+ (name test_transfer_container_lists)
+ (modules test_transfer_container_lists)
+ (libraries ocgtk.gtk ocgtk.common alcotest gtk_test_helpers))
+
+(test
  (name test_value_kinds)
  (modules test_value_kinds)
  (libraries ocgtk.common ocgtk.gtk alcotest gtk_test_helpers))

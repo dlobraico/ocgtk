@@ -146,7 +146,7 @@ CAMLparam1(self);
 CAMLlocal3(result, item, cell);
     GList* c_result = pango_attr_list_get_attributes(PangoAttrList_val(self));
 Val_GSList_with(c_result, result, item, cell, Val_PangoAttribute((gpointer)_tmp->data));
-    g_slist_free(c_result);
+    { GSList* _l; for (_l = c_result; _l != NULL; _l = _l->next) g_boxed_free(pango_attribute_get_type(), _l->data); g_slist_free(c_result); }
     CAMLreturn(result);
 }
 

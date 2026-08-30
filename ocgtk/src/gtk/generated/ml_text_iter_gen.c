@@ -215,7 +215,7 @@ CAMLparam2(self, arg1);
 
 CAMLlocal3(result, item, cell);
     GList* c_result = gtk_text_iter_get_toggled_tags(GtkTextIter_val(self), Bool_val(arg1));
-Val_GSList_with(c_result, result, item, cell, Val_GtkTextTag((gpointer)_tmp->data));
+Val_GSList_with(c_result, result, item, cell, Val_GtkTextTag((gpointer)g_object_ref_sink(_tmp->data)));
     g_slist_free(c_result);
     CAMLreturn(result);
 }
@@ -234,7 +234,7 @@ CAMLparam1(self);
 
 CAMLlocal3(result, item, cell);
     GList* c_result = gtk_text_iter_get_tags(GtkTextIter_val(self));
-Val_GSList_with(c_result, result, item, cell, Val_GtkTextTag((gpointer)_tmp->data));
+Val_GSList_with(c_result, result, item, cell, Val_GtkTextTag((gpointer)g_object_ref_sink(_tmp->data)));
     g_slist_free(c_result);
     CAMLreturn(result);
 }
@@ -270,7 +270,7 @@ CAMLparam1(self);
 
 CAMLlocal3(result, item, cell);
     GList* c_result = gtk_text_iter_get_marks(GtkTextIter_val(self));
-Val_GSList_with(c_result, result, item, cell, Val_GtkTextMark((gpointer)_tmp->data));
+Val_GSList_with(c_result, result, item, cell, Val_GtkTextMark((gpointer)g_object_ref_sink(_tmp->data)));
     g_slist_free(c_result);
     CAMLreturn(result);
 }

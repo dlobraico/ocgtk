@@ -93,7 +93,7 @@ CAMLparam1(self);
 
 CAMLlocal3(result, item, cell);
     GList* c_result = gdk_file_list_get_files(GdkFileList_val(self));
-Val_GSList_with(c_result, result, item, cell, Val_GFile((gpointer)_tmp->data));
+Val_GSList_with(c_result, result, item, cell, Val_GFile((gpointer)g_object_ref_sink(_tmp->data)));
     g_slist_free(c_result);
     CAMLreturn(result);
 }

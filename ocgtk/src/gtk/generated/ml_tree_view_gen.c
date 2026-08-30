@@ -475,7 +475,7 @@ CAMLparam1(self);
 
 CAMLlocal3(result, item, cell);
     GList* c_result = gtk_tree_view_get_columns(GtkTreeView_val(self));
-Val_GList_with(c_result, result, item, cell, Val_GtkTreeViewColumn((gpointer)_tmp->data));
+Val_GList_with(c_result, result, item, cell, Val_GtkTreeViewColumn((gpointer)g_object_ref_sink(_tmp->data)));
     g_list_free(c_result);
     CAMLreturn(result);
 }

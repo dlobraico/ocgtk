@@ -225,12 +225,11 @@ CAMLlocal3(result, item, cell);
        get_child_at_pos elsewhere in this file -- and like those, it must be
        g_object_ref_sink()'d before Val_GtkFlowBoxChild wraps it in an
        owning custom block (wrappers.h's ml_gobject_val_of_ext contract).
-       This one differed from its siblings and was missing the sink,
-       so every OCaml FlowBoxChild wrapper produced here carried an
-       unbalanced g_object_unref on GC -- confirmed contributing to the
-       double-click-to-activate GtkFlowBoxChild dispose-while-parented
-       CRITICAL (task-16b). */
-Val_GList_with(c_result, result, item, cell, Val_GtkFlowBoxChild(g_object_ref_sink((gpointer)_tmp->data)));
+       This site was hand-patched ahead of the generator; gir_gen emits the
+       sink for every transfer-container list return now, so the line below is
+       what regeneration produces and the comment is the only thing here that
+       is not generated. */
+Val_GList_with(c_result, result, item, cell, Val_GtkFlowBoxChild((gpointer)g_object_ref_sink(_tmp->data)));
     g_list_free(c_result);
     CAMLreturn(result);
 }

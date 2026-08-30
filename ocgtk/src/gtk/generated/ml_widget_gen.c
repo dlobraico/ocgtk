@@ -534,7 +534,7 @@ CAMLparam1(self);
 
 CAMLlocal3(result, item, cell);
     GList* c_result = gtk_widget_list_mnemonic_labels(GtkWidget_val(self));
-Val_GList_with(c_result, result, item, cell, Val_GtkWidget((gpointer)_tmp->data));
+Val_GList_with(c_result, result, item, cell, Val_GtkWidget((gpointer)g_object_ref_sink(_tmp->data)));
     g_list_free(c_result);
     CAMLreturn(result);
 }

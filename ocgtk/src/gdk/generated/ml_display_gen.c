@@ -171,7 +171,7 @@ CAMLparam1(self);
 
 CAMLlocal3(result, item, cell);
     GList* c_result = gdk_display_list_seats(GdkDisplay_val(self));
-Val_GList_with(c_result, result, item, cell, Val_GdkSeat((gpointer)_tmp->data));
+Val_GList_with(c_result, result, item, cell, Val_GdkSeat((gpointer)g_object_ref_sink(_tmp->data)));
     g_list_free(c_result);
     CAMLreturn(result);
 }

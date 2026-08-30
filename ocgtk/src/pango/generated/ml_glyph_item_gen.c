@@ -56,7 +56,7 @@ CAMLparam3(self, arg1, arg2);
 CAMLlocal3(result, item, cell);
     GList* c_result = pango_glyph_item_apply_attrs(PangoGlyphItem_val(self), String_val(arg1), PangoAttrList_val(arg2));
 Val_GSList_with(c_result, result, item, cell, Val_PangoGlyphItem((gpointer)_tmp->data));
-    g_slist_free(c_result);
+    { GSList* _l; for (_l = c_result; _l != NULL; _l = _l->next) g_boxed_free(pango_glyph_item_get_type(), _l->data); g_slist_free(c_result); }
     CAMLreturn(result);
 }
 
