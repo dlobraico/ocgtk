@@ -21,7 +21,6 @@ CAMLexport CAMLprim value ml_gsk_transform_node_new(value arg1, value arg2)
 CAMLparam2(arg1, arg2);
 
 GskTransformNode *obj = gsk_transform_node_new(GskRenderNode_val(arg1), GskTransform_val(arg2));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GskTransformNode(obj));
 }

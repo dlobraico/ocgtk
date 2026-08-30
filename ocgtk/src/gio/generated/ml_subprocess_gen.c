@@ -30,7 +30,6 @@ CAMLparam2(arg1, arg2);
 GError *error = NULL;
     
 GSubprocess *obj = g_subprocess_newv(c_arg1, GioSubprocessFlags_val(arg2), &error);
-if (obj) g_object_ref_sink(obj);
 
     g_free(c_arg1);
 if (error == NULL) CAMLreturn(Res_Ok(Val_GSubprocess(obj))); else CAMLreturn(Res_Error(Val_GError(error)));

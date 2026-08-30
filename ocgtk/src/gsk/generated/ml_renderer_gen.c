@@ -21,7 +21,6 @@ CAMLexport CAMLprim value ml_gsk_renderer_new_for_surface(value arg1)
 CAMLparam1(arg1);
 
 GskRenderer *obj = gsk_renderer_new_for_surface(GdkSurface_val(arg1));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GskRenderer(obj));
 }

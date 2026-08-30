@@ -22,7 +22,6 @@ CAMLexport CAMLprim value ml_gtk_text_tag_table_new(value unit)
 CAMLparam1(unit);
 
 GtkTextTagTable *obj = gtk_text_tag_table_new();
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkTextTagTable(obj));
 }

@@ -23,7 +23,6 @@ CAMLexport CAMLprim value ml_gsk_mask_node_new(value arg1, value arg2, value arg
 CAMLparam3(arg1, arg2, arg3);
 
 GskMaskNode *obj = gsk_mask_node_new(GskRenderNode_val(arg1), GskRenderNode_val(arg2), GskMaskMode_val(arg3));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GskMaskNode(obj));
 }

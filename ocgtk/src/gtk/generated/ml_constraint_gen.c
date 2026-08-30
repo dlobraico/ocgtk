@@ -23,7 +23,6 @@ CAMLparam5(arg1, arg2, arg3, arg4, arg5);
 CAMLxparam3(arg6, arg7, arg8);
 
 GtkConstraint *obj = gtk_constraint_new(GtkConstraintTarget_val(arg1), GtkConstraintAttribute_val(arg2), GtkConstraintRelation_val(arg3), GtkConstraintTarget_val(arg4), GtkConstraintAttribute_val(arg5), Double_val(arg6), Double_val(arg7), Int_val(arg8));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkConstraint(obj));}
 
@@ -37,7 +36,6 @@ CAMLexport CAMLprim value ml_gtk_constraint_new_constant(value arg1, value arg2,
 CAMLparam5(arg1, arg2, arg3, arg4, arg5);
 
 GtkConstraint *obj = gtk_constraint_new_constant(GtkConstraintTarget_val(arg1), GtkConstraintAttribute_val(arg2), GtkConstraintRelation_val(arg3), Double_val(arg4), Int_val(arg5));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkConstraint(obj));
 }

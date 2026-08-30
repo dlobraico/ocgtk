@@ -22,7 +22,6 @@ CAMLexport CAMLprim value ml_gtk_builder_list_item_factory_new_from_bytes(value 
 CAMLparam2(arg1, arg2);
 
 GtkBuilderListItemFactory *obj = gtk_builder_list_item_factory_new_from_bytes(Option_val(arg1, GtkBuilderScope_val, NULL), GBytes_val(arg2));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkBuilderListItemFactory(obj));
 }
@@ -31,7 +30,6 @@ CAMLexport CAMLprim value ml_gtk_builder_list_item_factory_new_from_resource(val
 CAMLparam2(arg1, arg2);
 
 GtkBuilderListItemFactory *obj = gtk_builder_list_item_factory_new_from_resource(Option_val(arg1, GtkBuilderScope_val, NULL), String_val(arg2));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkBuilderListItemFactory(obj));
 }

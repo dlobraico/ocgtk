@@ -23,7 +23,6 @@ CAMLexport CAMLprim value ml_gdk_gl_texture_builder_new(value unit)
 CAMLparam1(unit);
 
 GdkGLTextureBuilder *obj = gdk_gl_texture_builder_new();
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GdkGLTextureBuilder(obj));
 }

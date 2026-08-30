@@ -23,7 +23,6 @@ CAMLexport CAMLprim value ml_gsk_component_transfer_node_new(value arg1, value a
 CAMLparam5(arg1, arg2, arg3, arg4, arg5);
 
 GskComponentTransferNode *obj = gsk_component_transfer_node_new(GskRenderNode_val(arg1), GskComponentTransfer_val(arg2), GskComponentTransfer_val(arg3), GskComponentTransfer_val(arg4), GskComponentTransfer_val(arg5));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GskComponentTransferNode(obj));
 }

@@ -27,7 +27,6 @@ CAMLparam2(arg1, arg2);
     }
 
 GtkListStore *obj = gtk_list_store_newv(Int_val(arg1), c_arg2);
-if (obj) g_object_ref_sink(obj);
 
     g_free(c_arg2);
 CAMLreturn(Val_GtkListStore(obj));

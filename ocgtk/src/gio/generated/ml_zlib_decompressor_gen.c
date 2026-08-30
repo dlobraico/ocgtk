@@ -23,7 +23,6 @@ CAMLexport CAMLprim value ml_g_zlib_decompressor_new(value arg1)
 CAMLparam1(arg1);
 
 GZlibDecompressor *obj = g_zlib_decompressor_new(GioZlibCompressorFormat_val(arg1));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GZlibDecompressor(obj));
 }

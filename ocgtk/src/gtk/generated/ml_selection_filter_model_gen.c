@@ -22,7 +22,6 @@ CAMLexport CAMLprim value ml_gtk_selection_filter_model_new(value arg1)
 CAMLparam1(arg1);
 
 GtkSelectionFilterModel *obj = gtk_selection_filter_model_new(Option_val(arg1, GtkSelectionModel_val, NULL));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkSelectionFilterModel(obj));
 }

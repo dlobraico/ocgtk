@@ -22,7 +22,6 @@ CAMLexport CAMLprim value ml_gtk_text_buffer_new(value arg1)
 CAMLparam1(arg1);
 
 GtkTextBuffer *obj = gtk_text_buffer_new(Option_val(arg1, GtkTextTagTable_val, NULL));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkTextBuffer(obj));
 }

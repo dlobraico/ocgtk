@@ -21,7 +21,6 @@ CAMLexport CAMLprim value ml_gdk_content_provider_new_for_bytes(value arg1, valu
 CAMLparam2(arg1, arg2);
 
 GdkContentProvider *obj = gdk_content_provider_new_for_bytes(String_val(arg1), GBytes_val(arg2));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GdkContentProvider(obj));
 }
@@ -30,7 +29,6 @@ CAMLexport CAMLprim value ml_gdk_content_provider_new_for_value(value arg1)
 CAMLparam1(arg1);
 
 GdkContentProvider *obj = gdk_content_provider_new_for_value(GValue_val(arg1));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GdkContentProvider(obj));
 }
@@ -50,7 +48,6 @@ CAMLparam2(arg1, arg2);
     }
 
 GdkContentProvider *obj = gdk_content_provider_new_union(c_arg1, Gsize_val(arg2));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GdkContentProvider(obj));
 }

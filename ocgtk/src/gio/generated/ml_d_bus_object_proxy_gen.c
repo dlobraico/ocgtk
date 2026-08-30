@@ -23,7 +23,6 @@ CAMLexport CAMLprim value ml_g_dbus_object_proxy_new(value arg1, value arg2)
 CAMLparam2(arg1, arg2);
 
 GDBusObjectProxy *obj = g_dbus_object_proxy_new(GDBusConnection_val(arg1), String_val(arg2));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GDBusObjectProxy(obj));
 }

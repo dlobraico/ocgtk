@@ -24,7 +24,6 @@ CAMLexport CAMLprim value ml_gtk_file_dialog_new(value unit)
 CAMLparam1(unit);
 
 GtkFileDialog *obj = gtk_file_dialog_new();
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkFileDialog(obj));
 }

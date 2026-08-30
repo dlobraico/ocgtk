@@ -21,7 +21,6 @@ CAMLexport CAMLprim value ml_pango_coverage_new(value unit)
 CAMLparam1(unit);
 
 PangoCoverage *obj = pango_coverage_new();
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_PangoCoverage(obj));
 }

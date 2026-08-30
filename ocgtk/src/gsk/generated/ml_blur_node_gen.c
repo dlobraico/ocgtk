@@ -21,7 +21,6 @@ CAMLexport CAMLprim value ml_gsk_blur_node_new(value arg1, value arg2)
 CAMLparam2(arg1, arg2);
 
 GskBlurNode *obj = gsk_blur_node_new(GskRenderNode_val(arg1), Double_val(arg2));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GskBlurNode(obj));
 }

@@ -21,7 +21,6 @@ CAMLexport CAMLprim value ml_g_file_info_new(value unit)
 CAMLparam1(unit);
 
 GFileInfo *obj = g_file_info_new();
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GFileInfo(obj));
 }

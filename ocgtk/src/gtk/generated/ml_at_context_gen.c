@@ -22,7 +22,6 @@ CAMLexport CAMLprim value ml_gtk_at_context_create(value arg1, value arg2, value
 CAMLparam3(arg1, arg2, arg3);
 
 GtkATContext *obj = gtk_at_context_create(GtkAccessibleRole_val(arg1), GtkAccessible_val(arg2), GdkDisplay_val(arg3));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkATContext(obj));
 }

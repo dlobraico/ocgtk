@@ -21,7 +21,6 @@ CAMLexport CAMLprim value ml_gdk_pixbuf_loader_new(value unit)
 CAMLparam1(unit);
 
 GdkPixbufLoader *obj = gdk_pixbuf_loader_new();
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GdkPixbufLoader(obj));
 }
@@ -33,7 +32,6 @@ CAMLparam1(arg1);
 GError *error = NULL;
     
 GdkPixbufLoader *obj = gdk_pixbuf_loader_new_with_mime_type(String_val(arg1), &error);
-if (obj) g_object_ref_sink(obj);
 
 if (error == NULL) CAMLreturn(Res_Ok(Val_GdkPixbufLoader(obj))); else CAMLreturn(Res_Error(Val_GError(error)));
 }
@@ -54,7 +52,6 @@ CAMLparam1(arg1);
 GError *error = NULL;
     
 GdkPixbufLoader *obj = gdk_pixbuf_loader_new_with_type(String_val(arg1), &error);
-if (obj) g_object_ref_sink(obj);
 
 if (error == NULL) CAMLreturn(Res_Ok(Val_GdkPixbufLoader(obj))); else CAMLreturn(Res_Error(Val_GError(error)));
 }

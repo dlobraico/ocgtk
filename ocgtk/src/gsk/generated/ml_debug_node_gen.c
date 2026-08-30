@@ -21,7 +21,6 @@ CAMLexport CAMLprim value ml_gsk_debug_node_new(value arg1, value arg2)
 CAMLparam2(arg1, arg2);
 
 GskDebugNode *obj = gsk_debug_node_new(GskRenderNode_val(arg1), String_copy(arg2));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GskDebugNode(obj));
 }

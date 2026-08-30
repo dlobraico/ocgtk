@@ -74,6 +74,11 @@
  (libraries ocgtk.gtk ocgtk.common alcotest gtk_test_helpers))
 
 (test
+ (name test_constructor_ownership)
+ (modules test_constructor_ownership)
+ (libraries ocgtk.gtk ocgtk.common alcotest gtk_test_helpers))
+
+(test
  (name test_value_kinds)
  (modules test_value_kinds)
  (libraries ocgtk.common ocgtk.gtk alcotest gtk_test_helpers))

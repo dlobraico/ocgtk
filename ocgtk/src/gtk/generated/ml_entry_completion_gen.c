@@ -22,7 +22,6 @@ CAMLexport CAMLprim value ml_gtk_entry_completion_new(value unit)
 CAMLparam1(unit);
 
 GtkEntryCompletion *obj = gtk_entry_completion_new();
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkEntryCompletion(obj));
 }
@@ -31,7 +30,6 @@ CAMLexport CAMLprim value ml_gtk_entry_completion_new_with_area(value arg1)
 CAMLparam1(arg1);
 
 GtkEntryCompletion *obj = gtk_entry_completion_new_with_area(GtkCellArea_val(arg1));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkEntryCompletion(obj));
 }

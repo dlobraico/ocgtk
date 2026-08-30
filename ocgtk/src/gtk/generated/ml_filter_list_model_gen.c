@@ -22,7 +22,6 @@ CAMLexport CAMLprim value ml_gtk_filter_list_model_new(value arg1, value arg2)
 CAMLparam2(arg1, arg2);
 
 GtkFilterListModel *obj = gtk_filter_list_model_new(Option_val(arg1, GListModel_val, NULL), Option_val(arg2, GtkFilter_val, NULL));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkFilterListModel(obj));
 }

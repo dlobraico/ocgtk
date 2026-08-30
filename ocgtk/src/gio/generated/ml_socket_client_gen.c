@@ -23,7 +23,6 @@ CAMLexport CAMLprim value ml_g_socket_client_new(value unit)
 CAMLparam1(unit);
 
 GSocketClient *obj = g_socket_client_new();
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GSocketClient(obj));
 }
