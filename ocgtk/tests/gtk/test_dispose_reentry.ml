@@ -21,7 +21,9 @@
 
     The fix makes [ml_closure_marshal] refuse to call back into OCaml while a
     finalizer is inside [g_object_unref], dropping the emission and saying so
-    once per process. It cannot run the handler safely, and the alternative —
+    once per process, at [G_LOG_LEVEL_MESSAGE] — a level
+    [G_DEBUG=fatal-warnings] does not make fatal, which the first case below
+    asserts directly. It cannot run the handler safely, and the alternative —
     deferring the finalizer's unref to a [g_idle_add] — would make every
     wrapper's disposal depend on a main loop actually iterating, which would
     leak in every program (and every test here) that has none.
@@ -69,6 +71,65 @@ let build_and_drop n ~callback =
     Overlay.set_child overlay (Some (child :> Widget.t));
     ignore (Widget.on_destroy (overlay :> Widget.t) ~callback : Gobject.Signal.handler_id)
   done
+
+(* ------------------------------------------------------------------ *)
+(* The report's level, asserted directly.
+
+   The contract is that refusing an emission must not be able to kill a
+   program that was fine before the guard existed. A non-allocating
+   dispose-time handler used to run; it now merely stops running, and turning
+   that into an abort would trade a silent behaviour change for a crash. So
+   the report goes out once at G_LOG_LEVEL_MESSAGE, which neither
+   G_DEBUG=fatal-warnings nor the usual g_log_set_always_fatal
+   (G_LOG_LEVEL_WARNING) covers -- both are WARNING and CRITICAL.
+
+   This was first written as a second `dune` invocation of this binary under
+   G_DEBUG=fatal-warnings. That was wrong, and hermetically so: the env var is
+   PROCESS-WIDE and makes every warning fatal, including ones this binding
+   does not emit and cannot prevent. In a nix build sandbox GTK reliably emits
+
+     Gtk-WARNING **: Unable to acquire session bus: Could not connect: ...
+
+   during the first widget interaction, so the run aborted (exit 134) on a
+   warning that has nothing to do with the guard. Asserting the level in
+   process is narrower AND stronger: it pins which level we emit, rather than
+   observing that one particular environment happened not to abort.
+
+   MUST STAY FIRST. The report is once per process by design; a later case
+   would see the G_LOG_LEVEL_DEBUG follow-up instead, and the level assertion
+   below would fail loudly rather than silently pass. *)
+let test_report_level_is_not_fatal_under_fatal_warnings () =
+  let module H = Gobject_test_helpers in
+  H.capture_reports_start ();
+  let fired = ref 0 in
+  build_and_drop 4 ~callback:(fun () -> incr fired);
+  Gc.full_major ();
+  let after_first = H.captured_report_count () in
+  check bool "the refusal was reported at all" true (after_first >= 1);
+  check int "and no handler ran" 0 !fired;
+  (* The level, which is the whole contract. *)
+  let level = H.captured_report_level 0 in
+  check int "the first report is at G_LOG_LEVEL_MESSAGE"
+    (H.log_level_message ()) level;
+  check int "so G_DEBUG=fatal-warnings would not abort on it" 0
+    (level land H.fatal_warnings_mask ());
+  (* The rate limit: the marshaller reports every drop, but only the first
+     one is a MESSAGE. The rest are DEBUG, which the default handler
+     discards -- that is what turned a per-emission stderr flood into one
+     line. *)
+  check int "exactly one MESSAGE so far" 1 (H.captured_message_count ());
+  check int "every later report in the batch is DEBUG" (H.log_level_debug ())
+    (H.captured_report_level (after_first - 1));
+  build_and_drop 4 ~callback:(fun () -> incr fired);
+  Gc.full_major ();
+  check bool "a later batch is still reported" true
+    (H.captured_report_count () > after_first);
+  check int "and still exactly one MESSAGE in the process" 1
+    (H.captured_message_count ());
+  check int "the later batch is DEBUG too" (H.log_level_debug ())
+    (H.captured_report_level after_first);
+  check int "still no handler ran" 0 !fired;
+  H.capture_reports_stop ()
 
 (* A handler that does nothing but count. This shape already survived before
    the fix; it is here so that a regression that breaks *all* finalization is
@@ -204,6 +265,10 @@ let () =
     [
       ( "dispose during finalization",
         [
+          (* First, and see its comment for why. *)
+          test_case "the dropped-emission report is not fatal-warnings fatal"
+            `Quick
+            (require_gtk test_report_level_is_not_fatal_under_fatal_warnings);
           test_case "counting destroy handler" `Quick
             (require_gtk test_counting_handler);
           test_case "allocating destroy handler" `Quick

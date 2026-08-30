@@ -36,3 +36,23 @@ external reset_closure_exception_flag : unit -> unit
 
 external check_closure_exception_flag : unit -> bool
   = "ml_test_check_closure_exception_flag"
+
+(** {2 Capturing ocgtk's own dropped-emission report}
+
+    See the comment block in [ml_gobject_test_helpers.c]: these exist so the
+    marshaller's report level can be asserted in-process, rather than by
+    running the suite under [G_DEBUG=fatal-warnings] — which is process-wide
+    and makes every unrelated GTK warning fatal too. *)
+
+external capture_reports_start : unit -> unit
+  = "ml_test_capture_reports_start"
+
+external capture_reports_stop : unit -> unit = "ml_test_capture_reports_stop"
+external captured_report_count : unit -> int = "ml_test_captured_report_count"
+external captured_report_level : int -> int = "ml_test_captured_report_level"
+
+external captured_message_count : unit -> int
+  = "ml_test_captured_message_count"
+external log_level_message : unit -> int = "ml_test_log_level_message"
+external log_level_debug : unit -> int = "ml_test_log_level_debug"
+external fatal_warnings_mask : unit -> int = "ml_test_fatal_warnings_mask"
