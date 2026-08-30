@@ -30,5 +30,6 @@ CAMLexport CAMLprim value ml_gtk_object_expression_get_object(value self)
 CAMLparam1(self);
 
 GObject* result = gtk_object_expression_get_object(GtkObjectExpression_val(self));
+if (result) g_object_ref_sink(result);
 CAMLreturn(Val_option(result, ml_gobject_val_of_ext));
 }

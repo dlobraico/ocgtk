@@ -19,7 +19,22 @@
     [gtk_flow_box_get_selected_children] was patched by hand some time ago and
     is safe; [gtk_list_box_get_selected_rows] is its twin and was simply never
     reached. Both, and the 18 other sites of the same shape, now come from the
-    generator. *)
+    generator.
+
+    [gtk_builder_get_objects] is the same defect one file away, and the sweep
+    missed it. Its elements are a bare [GObject.Object] rather than a typed
+    class, and those two GObject-namespace types are mapped by hand (there is no
+    [GObject-2.0.gir] in the checkout) with [transfer_strategy = Ts_none] --
+    which reads as "ownership-agnostic value" to the generator's
+    borrowed-element branch and to its return-value [ref_sink] rule alike. So
+    the same hole was open on the scalar return path too, at
+    [gtk_builder_get_object] among eleven others, and the two together are
+    vicious: take the objects, read one back, drop both, collect, and
+    GtkBuilder's own objects are disposed under it -- "GtkLabel ... has a parent
+    GtkBox ... during dispose" -- after which GtkBox's dispose drain loop spins
+    on the freed child forever. (Measured: an infinite [gtk_widget_unparent]
+    assertion loop, 2 GB of stderr in thirty seconds.) The mapping now says
+    [Ts_gobject], which is what the type is. *)
 
 open Alcotest
 open Ocgtk_gtk.Gtk
@@ -29,6 +44,7 @@ module List_box_row = Wrappers.List_box_row
 module Label = Wrappers.Label
 module Flow_box = Wrappers.Flow_box
 module Flow_box_child = Wrappers.Flow_box_child
+module Builder = Wrappers.Builder
 
 let require_gtk = Gtk_test_helpers.require_gtk
 
@@ -125,6 +141,114 @@ let test_taking_the_list_does_not_move_the_count () =
   check int "twenty round trips left the row's refcount where it was" before
     after
 
+(* ---------------------------------------------------------------- *)
+(* gtk_builder_get_objects: a bare-GObject element list                *)
+
+let builder_xml =
+  {xml|<interface>
+  <object class="GtkBox" id="box">
+    <property name="orientation">vertical</property>
+    <child><object class="GtkLabel" id="lbl">
+      <property name="label">hello</property>
+    </object></child>
+  </object>
+</interface>|xml}
+
+let a_builder () = Builder.new_from_string builder_xml (-1)
+
+let object_named b name =
+  match Builder.get_object b name with
+  | None -> failf "the builder lost its object %S" name
+  | Some o -> o
+
+(* GtkBuilder keeps a reference to every object it constructed and its doc
+   says so out loud -- "this function does not increment the reference counts
+   of the returned objects". Reading the type name back is the liveness
+   assertion: if a wrapper's finalizer dropped the builder's own reference,
+   G_OBJECT_TYPE reads freed memory. *)
+let test_builder_objects_survive_gc () =
+  let b = a_builder () in
+  for _round = 1 to 10 do
+    let objects = Builder.get_objects b in
+    check bool "the builder reports its objects" true (List.length objects >= 2)
+  done;
+  (* Ten lists' worth of wrappers are now unreachable. *)
+  Gc.full_major ();
+  Gc.full_major ();
+  check string "the label the builder built is still a GtkLabel" "GtkLabel"
+    (Gobject.Type.name (Gobject.get_type (object_named b "lbl")));
+  check string "and so is the box" "GtkBox"
+    (Gobject.Type.name (Gobject.get_type (object_named b "box")));
+  (* And the builder can still answer the same question. *)
+  check bool "get_objects still works" true
+    (List.length (Builder.get_objects b) >= 2)
+
+(* ---------------------------------------------------------------- *)
+(* Refcount invariance, the technique that generalises.               *)
+
+(* [refcount_invariant ~name ~read ~take] takes the list [rounds] times and
+   asserts the count of the object [read] answers has not moved. Both readings
+   go through the same accessor, and the heap is settled first, so the wrapper
+   this reads through is one of the references it counts on both sides.
+
+   A missing element reference shows up here as a count that walks downwards,
+   which is the tighter statement than "it did not crash" -- and it is the
+   part worth repeating per site. Only three sites use it so far; the other
+   twenty-one transfer-container list returns are unpinned. *)
+let refcount_invariant ?(rounds = 20) ~name ~read ~take () =
+  Gc.full_major ();
+  Gc.full_major ();
+  let before = Gobject.get_ref_count (read ()) in
+  Gc.full_major ();
+  for _round = 1 to rounds do
+    take ()
+  done;
+  Gc.full_major ();
+  Gc.full_major ();
+  let after = Gobject.get_ref_count (read ()) in
+  check int
+    (Printf.sprintf "%s: %d round trips left the refcount where it was" name
+       rounds)
+    before after
+
+(* Unlike the ListBox and FlowBox cases, this one holds ONE wrapper live and
+   reads the count through it rather than re-reading through the accessor.
+   gtk_builder_get_object is on the same return path this commit fixes, so
+   re-reading would fold that fix's effect into the measurement instead of
+   get_objects'. Held live, its own contribution is the same constant on both
+   sides and cancels, whichever way the return path behaves. *)
+let test_builder_get_objects_does_not_move_the_count () =
+  let b = a_builder () in
+  let lbl = object_named b "lbl" in
+  refcount_invariant
+    ~name:"Builder.get_objects"
+      (* [b] has to stay reachable from the reading side too: the builder holds
+       one of the references being counted, and collecting it destroys the box
+       and with it the label, so the second reading would be of freed memory
+       rather than of a count that moved. *)
+    ~read:(fun () ->
+      ignore (Sys.opaque_identity b);
+      Sys.opaque_identity lbl)
+    ~take:(fun () -> ignore (Builder.get_objects b : _ Gobject.obj list))
+    ()
+
+let test_flow_box_children_do_not_move_the_count () =
+  let box = Flow_box.new_ () in
+  Flow_box.set_selection_mode box `MULTIPLE;
+  for i = 1 to 4 do
+    Flow_box.append box
+      (Label.new_ (Some (Printf.sprintf "cell %d" i)) :> Widget.t)
+  done;
+  Flow_box.select_all box;
+  refcount_invariant ~name:"FlowBox.get_selected_children"
+    ~read:(fun () ->
+      match Flow_box.get_child_at_index box 0 with
+      | None -> failf "child 0 disappeared"
+      | Some c -> c)
+    ~take:(fun () ->
+      ignore (Flow_box.get_selected_children box : Flow_box_child.t list))
+    ()
+
 let () =
   run "Transfer-container list returns"
     [
@@ -134,7 +258,13 @@ let () =
             (require_gtk test_list_box_selected_rows_survive_gc);
           test_case "FlowBox.get_selected_children survives GC" `Quick
             (require_gtk test_flow_box_selected_children_survive_gc);
+          test_case "Builder.get_objects survives GC" `Quick
+            (require_gtk test_builder_objects_survive_gc);
           test_case "taking the list does not move the refcount" `Quick
             (require_gtk test_taking_the_list_does_not_move_the_count);
+          test_case "Builder.get_objects does not move the refcount" `Quick
+            (require_gtk test_builder_get_objects_does_not_move_the_count);
+          test_case "FlowBox children do not move the refcount" `Quick
+            (require_gtk test_flow_box_children_do_not_move_the_count);
         ] );
     ]

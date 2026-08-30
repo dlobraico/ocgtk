@@ -969,6 +969,67 @@ let test_list_transfer_full_string_elements_free_full () =
     (contains body "g_list_free_full(c_result, g_free)")
 
 (* ------------------------------------------------------------------ *)
+(* Bare GObject.Object / GObject.InitiallyUnowned.
+   These two are mapped by hand (there is no GObject-2.0.gir), so they are the
+   one pair of GObject types that could carry the wrong transfer_strategy --
+   and did. Ts_none read as "ownership-agnostic value" everywhere, so a
+   borrowed bare GObject reached ml_gobject_val_of_ext (which does not ref, by
+   contract) while finalize_gobject unconditionally unrefs it. *)
+
+let bare_gobject_return_code ~name ~transfer =
+  let ctx = create_test_context () in
+  let return_type =
+    make_return_type ~name ~c_type:(Some "GObject*")
+      ~transfer_ownership:transfer ()
+  in
+  let meth =
+    make_gir_method ~method_name:"get_object"
+      ~c_identifier:"gtk_builder_get_object" ~return_type ()
+  in
+  Gir_gen_lib.Generate.C_stub_method.generate_c_method ~ctx ~c_type:"GtkBuilder"
+    meth "Builder"
+
+let test_bare_gobject_transfer_none_return_refs () =
+  List.iter
+    (fun name ->
+      Alcotest.(check bool)
+        (Printf.sprintf "borrowed %s return takes a reference" name)
+        true
+        (contains
+           (bare_gobject_return_code ~name
+              ~transfer:Gir_gen_lib.Types.TransferNone)
+           "g_object_ref_sink(result)"))
+    [ "GObject.Object"; "GObject.InitiallyUnowned" ]
+
+let test_bare_gobject_transfer_full_return_plain () =
+  Alcotest.(check bool)
+    "an owned bare GObject return is adopted without an extra ref" false
+    (contains
+       (bare_gobject_return_code ~name:"GObject.Object"
+          ~transfer:Gir_gen_lib.Types.TransferFull)
+       "g_object_ref_sink")
+
+(* gtk_builder_get_objects: the list twin of the above. Its elements are bare
+   GObject.Objects and are borrowed (transfer-ownership="container", "this
+   function does not increment the reference counts of the returned
+   objects"), so each needs a reference before the wrapper adopts it. *)
+let test_bare_gobject_list_elements_ref_sink () =
+  List.iter
+    (fun name ->
+      let body =
+        list_conv_body ~xfer:Gir_gen_lib.Types.TransferContainer ~elem_name:name
+          ~elem_c_type:"GObject*" ()
+      in
+      Alcotest.(check bool)
+        (Printf.sprintf "borrowed %s list elements are ref_sunk" name)
+        true
+        (contains body "g_object_ref_sink(_tmp->data)");
+      Alcotest.(check bool)
+        "and the converter is still the hand-written one" true
+        (contains body "ml_gobject_val_of_ext"))
+    [ "GObject.Object"; "GObject.InitiallyUnowned" ]
+
+(* ------------------------------------------------------------------ *)
 (* (return-aliases-instance): a transfer-full list whose elements ARE the
    instance parameter the callee took ownership of. Only
    pango_glyph_item_apply_attrs in the bundled GIRs. *)
@@ -1115,6 +1176,12 @@ let tests =
       test_list_transfer_full_gobject_elements_plain;
     Alcotest.test_case "List transfer-full strings use free_full" `Quick
       test_list_transfer_full_string_elements_free_full;
+    Alcotest.test_case "bare GObject transfer-none return takes a ref" `Quick
+      test_bare_gobject_transfer_none_return_refs;
+    Alcotest.test_case "bare GObject transfer-full return adopted plainly"
+      `Quick test_bare_gobject_transfer_full_return_plain;
+    Alcotest.test_case "bare GObject list elements are ref_sunk" `Quick
+      test_bare_gobject_list_elements_ref_sink;
     Alcotest.test_case "List transfer-full boxed elements are freed" `Quick
       test_list_transfer_full_boxed_elements_freed_by_default;
     Alcotest.test_case

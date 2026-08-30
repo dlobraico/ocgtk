@@ -222,8 +222,23 @@ let type_mappings : (string * Types.type_mapping) list =
         is_value_type_record = false;
         transfer_strategy = Ts_none;
       } );
-    (* GObject namespace types — not generated from GIR, mapped to
-       hand-written wrappers in src/common/gobject.ml *)
+    (* GObject namespace types — not generated from GIR (there is no
+       GObject-2.0.gir in the checkout), mapped to hand-written wrappers in
+       src/common/gobject.ml.
+
+       transfer_strategy = Ts_gobject, like every generated class and
+       interface. It is what these types ARE, and getting it wrong was not
+       cosmetic: Ts_none reads as "ownership-agnostic value" to
+       generate_ref_sink_stmt and to c_stub_list_conv's borrowed-element
+       branch, so a borrowed bare GObject was handed to
+       ml_gobject_val_of_ext -- which does not ref, by contract -- while
+       finalize_gobject unconditionally unrefs it. One unbalanced unref per
+       borrowed bare-GObject return and per element of a bare-GObject
+       transfer-container list. gtk_builder_get_object and
+       gtk_builder_get_objects are the pair that shows it: collect the
+       wrappers and GtkBuilder's own objects are disposed under it,
+       "GtkLabel ... has a parent GtkBox ... during dispose", then GtkBox's
+       dispose drain loop spins on the freed child forever. *)
     ( "GObject.Object",
       {
         ocaml_type = "[`object_] Gobject.obj";
@@ -232,7 +247,7 @@ let type_mappings : (string * Types.type_mapping) list =
         layer2_class = None;
         c_type = "GObject*";
         is_value_type_record = false;
-        transfer_strategy = Ts_none;
+        transfer_strategy = Ts_gobject;
       } );
     (* GObject.Value — returned as a borrowed const GValue* by functions like
        gtk_drop_target_get_value.  Val_GValue_copy takes an owned copy so the
@@ -258,7 +273,10 @@ let type_mappings : (string * Types.type_mapping) list =
         layer2_class = None;
         c_type = "GInitiallyUnowned*";
         is_value_type_record = false;
-        transfer_strategy = Ts_none;
+        (* Ts_gobject for the reason above; g_object_ref_sink is also the
+           right primitive here specifically, since a GInitiallyUnowned that
+           has not been sunk yet is the case it exists for. *)
+        transfer_strategy = Ts_gobject;
       } );
     (* GLib.List - GList* container type, elements resolved at generation time
        c_to_ml/ml_to_c use LIST_INLINE marker for generator to handle specially *)

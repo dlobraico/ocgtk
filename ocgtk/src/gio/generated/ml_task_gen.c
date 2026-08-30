@@ -334,6 +334,7 @@ CAMLexport CAMLprim value ml_g_task_get_source_object(value self)
 CAMLparam1(self);
 
 gpointer result = g_task_get_source_object(GTask_val(self));
+if (result) g_object_ref_sink(result);
 CAMLreturn(ml_gobject_val_of_ext(result));
 }
 

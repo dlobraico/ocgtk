@@ -736,6 +736,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_template_child(value self, value arg
 CAMLparam3(self, arg1, arg2);
 
 GObject* result = gtk_widget_get_template_child(GtkWidget_val(self), GType_val(arg1), String_val(arg2));
+if (result) g_object_ref_sink(result);
 CAMLreturn(ml_gobject_val_of_ext(result));
 }
 
