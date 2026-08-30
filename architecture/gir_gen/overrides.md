@@ -124,6 +124,57 @@ Key parser decisions:
 | `(nullable ...)` | `method`, `function`, `property` (bare, no targets, on a property) |
 | `(return-aliases-instance)` | `method` only |
 
+## Nullability corrections (`(nullable ...)`)
+
+Restores a `nullable="1"` the GIR should have carried. The generator honours
+`nullable` faithfully wherever it is present — 142 generated `.mli` files carry
+a `string option` because of it — so when a C entry point documents NULL as
+meaningful and the binding does not offer it, the input data is what is wrong,
+and the correction belongs here where it survives regeneration.
+
+```sexp
+(class Widget        (method set_name (nullable name)))
+(class StackPage     (method set_title (nullable setting)))
+(class PasswordEntry (property placeholder-text (nullable)))
+```
+
+| form | meaning |
+|---|---|
+| `(nullable)` | a **property**'s own type — one type, and it is both what the getter returns and what the setter takes, so there is nothing to name |
+| `(nullable return)` | a method's or function's return value |
+| `(nullable a b …)` | those parameters, by name |
+
+Valid on `method`, `function` and `property` only, and a named target on a
+property is rejected — see "Qualifier applicability" above. Parameter and
+return names are *not* validated by the parser, which has no GIR in hand;
+`Override_apply` warns about any that match nothing, exactly as it warns about
+an unknown method name.
+
+It removes nothing. `(nullable ...)` is the one component action that is not a
+filter: the component survives, with `gir_param.nullable` / `gir_type.nullable`
+set. Generation reads the two ORed together, so setting whichever one the GIR
+would itself have set keeps the data honest.
+
+**Worked examples, and why each is a data bug rather than a generator bug.**
+
+- `gtk_widget_set_name(widget, NULL)` resets the widget to having no name of
+  its own, and `gtk_widget_get_name` then answers the class name rather than
+  `""`. The CSS matcher distinguishes the two. The GIR carries no `nullable`.
+- `gtk_stack_page_set_title(page, NULL)` leaves the page with no title, which a
+  `GtkStackSwitcher` renders as no button at all rather than a blank clickable
+  one. Its own `glib:get-property` partner *is* annotated nullable, so the GIR
+  contradicts itself.
+- `GtkPasswordEntry:placeholder-text` carries `default-value="NULL"` and no
+  `nullable` flag, and it is a property with no accessor methods — which is why
+  `GtkEntry`'s correctly-annotated twin did not help. The generated getter was
+  a *crash*, not a wrong answer: the C function returns NULL when unset and the
+  stub handed that to `caml_copy_string`.
+
+A property-only nullable was the first thing ever to reach
+`class_gen_property.ml`'s nullable path, which emitted `string option option`
+and a setter that did not typecheck; every other nullable property in the
+bundled GIRs also has explicit accessors and took the `class_gen_method` route.
+
 ## Returns that alias the instance (`(return-aliases-instance)`)
 
 Set on a method whose returned `GList`/`GSList` contains the very pointer its
@@ -182,7 +233,9 @@ the GIRs are refreshed.
 3. **Component-level ignore**: removes the method/property/etc. from the entity's list.
 4. **Component-level version**: updates `member_version`/`flag_version`/`field_version`
    on the surviving component.
-5. **Component-level `Return_aliases_instance`**: sets `gir_method.return_aliases_instance`
+5. **Component-level `Set_nullable`**: sets `nullable` on the named parameters, on
+   the return type, or on a property's own type. Keeps the component.
+6. **Component-level `Return_aliases_instance`**: sets `gir_method.return_aliases_instance`
    on the surviving method. Keeps the method — like every non-`Ignore` action, it is
    not a filter.
 
@@ -432,8 +485,20 @@ participate in the override system:
 ## Updating Override Files
 
 Override files are generated once with `gir_gen overrides` (extracts `Since X.Y`
-from GIR `<doc>` text), then hand-edited to add `(ignore)` entries. When GTK
-upgrades, re-run `gir_gen overrides` and merge the diff.
+from GIR `<doc>` text), then hand-edited to add `(ignore)`, `(nullable ...)` and
+`(return-aliases-instance)` entries. When GTK upgrades, re-run `gir_gen
+overrides` and merge the diff.
+
+The regenerator **replaces** version annotations with fresh GIR data and
+**preserves** everything else: class, interface and standalone-function entries
+are emitted unchanged, and for enumerations, bitfields and records the existing
+non-version components are carried through. (Records' constructors, methods and
+functions had no such path until recently — they were dropped silently, which
+would have taken `(record GlyphItem (method apply_attrs
+(return-aliases-instance)))` with them and put a double free back.)
+
+Re-check `(nullable ...)` entries against the new GIR afterwards, in case
+upstream has since added the annotation and the override became redundant.
 
 The recommended workflow is `bash scripts/generate-bindings.sh` from the repository
 root, which wires `-o overrides/<ns>.sexp` into all 9 `generate` and `references`

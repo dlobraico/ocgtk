@@ -1604,9 +1604,13 @@ let render_component ~kind (c : Gir_gen_lib.Override_types.component_override) =
 (* Render an enum override entry, merging existing ignores with fresh version data.
    [ignore_components]: component-level ignores to preserve from the existing file.
    [version_data]: fresh (name, version) pairs from GIR.
-   [entity_action]: entity-level ignore to preserve, if any. *)
-let render_enum_entry entity_kind component_kind entity_name entity_action
-    ignore_components version_data =
+   [entity_action]: entity-level ignore to preserve, if any.
+   [extra]: (kind, component) pairs for component kinds other than
+   [component_kind] — a record's methods, constructors and functions, which
+   have no version data of their own and would otherwise be dropped on the
+   next regeneration. *)
+let render_enum_entry ?(extra = []) entity_kind component_kind entity_name
+    entity_action ignore_components version_data =
   let buf = Buffer.create 128 in
   bprintf buf "\n  (%s %s\n" entity_kind entity_name;
   (match entity_action with
@@ -1625,6 +1629,9 @@ let render_enum_entry entity_kind component_kind entity_name entity_action
       bprintf buf "%s\n"
         (render_version_component ~kind:component_kind name version))
     version_data;
+  List.iter
+    ~f:(fun (kind, c) -> bprintf buf "%s\n" (render_component ~kind c))
+    extra;
   bprintf buf "  )";
   Buffer.contents buf
 
@@ -1635,8 +1642,9 @@ let render_enum_entry entity_kind component_kind entity_name entity_action
    [get_name / get_action / get_components]: accessors for the entity type.
    [component_kind]: "member" or "field" for rendering.
    [entity_kind]: "enumeration", "bitfield", or "record" for rendering. *)
-let merge_version_entities ~entity_kind ~component_kind ~existing ~gir_versions
-    ~get_name ~get_entity_action ~get_components =
+let merge_version_entities ?(get_extra_components = fun _ -> [])
+    ~entity_kind ~component_kind ~existing ~gir_versions ~get_name
+    ~get_entity_action ~get_components () =
   let buf = Buffer.create 512 in
   (* Track which existing entities we've processed *)
   let processed = Hashtbl.create 16 in
@@ -1648,6 +1656,9 @@ let merge_version_entities ~entity_kind ~component_kind ~existing ~gir_versions
         List.find_opt
           ~f:(fun e -> String.equal (get_name e) entity_name)
           existing
+      in
+      let extra =
+        match existing_ov with None -> [] | Some ov -> get_extra_components ov
       in
       let entity_action, ignore_components =
         match existing_ov with
@@ -1668,8 +1679,8 @@ let merge_version_entities ~entity_kind ~component_kind ~existing ~gir_versions
             (get_entity_action ov, ignores)
       in
       bprintf buf "%s\n"
-        (render_enum_entry entity_kind component_kind entity_name entity_action
-           ignore_components version_data))
+        (render_enum_entry ~extra entity_kind component_kind entity_name
+           entity_action ignore_components version_data))
     gir_versions;
   (* Emit existing entities that had no GIR version data (preserve as-is) *)
   List.iter
@@ -1679,8 +1690,8 @@ let merge_version_entities ~entity_kind ~component_kind ~existing ~gir_versions
         let entity_action = get_entity_action e in
         let all_components = get_components e in
         bprintf buf "%s\n"
-          (render_enum_entry entity_kind component_kind name entity_action
-             all_components [])
+          (render_enum_entry ~extra:(get_extra_components e) entity_kind
+             component_kind name entity_action all_components [])
       end)
     existing;
   Buffer.contents buf
@@ -1803,7 +1814,8 @@ let generate_overrides gir_file output_file =
        ~get_name:(fun (o : Gir_gen_lib.Override_types.enum_override) ->
          o.enum_name)
        ~get_entity_action:(fun o -> o.enum_action)
-       ~get_components:(fun o -> o.members));
+       ~get_components:(fun o -> o.members)
+       ());
 
   (* Merge bitfield version data with existing bitfield ignores *)
   let bitfield_versions =
@@ -1823,7 +1835,8 @@ let generate_overrides gir_file output_file =
        ~get_name:(fun (o : Gir_gen_lib.Override_types.bitfield_override) ->
          o.bitfield_name)
        ~get_entity_action:(fun o -> o.bitfield_action)
-       ~get_components:(fun o -> o.flags));
+       ~get_components:(fun o -> o.flags)
+       ());
 
   (* Merge record field version data with existing record ignores *)
   let record_versions =
@@ -1854,7 +1867,19 @@ let generate_overrides gir_file output_file =
              | Some Gir_gen_lib.Override_types.Return_aliases_instance
              | None ->
                  false)
-           o.fields));
+           o.fields)
+       (* A record's constructors, methods and functions carry no version data
+          of their own, so nothing above reproduces them and a regeneration
+          used to drop them silently. That is not hypothetical any more:
+          (record GlyphItem (method apply_attrs (return-aliases-instance)))
+          is what keeps ml_glyph_item_gen.c from double-freeing its caller's
+          record, and losing it would put the bug back. *)
+       ~get_extra_components:
+         (fun (o : Gir_gen_lib.Override_types.record_override) ->
+           List.map ~f:(fun c -> ("constructor", c)) o.constructors
+           @ List.map ~f:(fun c -> ("method", c)) o.methods
+           @ List.map ~f:(fun c -> ("function", c)) o.functions)
+       ());
 
   Buffer.add_string buf ")\n";
 
