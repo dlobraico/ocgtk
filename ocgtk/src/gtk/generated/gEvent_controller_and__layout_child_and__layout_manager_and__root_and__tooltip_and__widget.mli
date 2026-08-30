@@ -280,7 +280,7 @@ and widget_t = object
   method set_margin_end : int -> unit
   method set_margin_start : int -> unit
   method set_margin_top : int -> unit
-  method set_name : string -> unit
+  method set_name : string option -> unit
   method set_opacity : float -> unit
   method set_overflow : Gtk_enums.overflow -> unit
   method set_parent : widget_t -> unit

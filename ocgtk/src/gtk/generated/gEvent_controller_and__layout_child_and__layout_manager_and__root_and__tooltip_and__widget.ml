@@ -283,7 +283,7 @@ and widget_t = object
   method set_margin_end : int -> unit
   method set_margin_start : int -> unit
   method set_margin_top : int -> unit
-  method set_name : string -> unit
+  method set_name : string option -> unit
   method set_opacity : float -> unit
   method set_overflow : Gtk_enums.overflow -> unit
   method set_parent : widget_t -> unit
@@ -1500,7 +1500,7 @@ and widget
         .Widget
         .set_margin_top obj margin
 
-    method set_name : string -> unit =
+    method set_name : string option -> unit =
       fun name ->
         Event_controller_and__layout_child_and__layout_manager_and__root_and__tooltip_and__widget
         .Widget

@@ -204,7 +204,7 @@ CAMLexport CAMLprim value ml_gtk_widget_set_name(value self, value arg1)
 {
 CAMLparam2(self, arg1);
 
-gtk_widget_set_name(GtkWidget_val(self), String_val(arg1));
+gtk_widget_set_name(GtkWidget_val(self), String_option_val(arg1));
 CAMLreturn(Val_unit);
 }
 

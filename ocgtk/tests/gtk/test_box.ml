@@ -158,7 +158,7 @@ let test_as_widget () =
   let widget = box_as_widget box in
 
   (* Verify it's a valid widget by calling widget methods *)
-  Widget.set_name widget "test_box";
+  Widget.set_name widget (Some "test_box");
   check string "converted widget name" "test_box" (Widget.get_name widget)
 
 let () =

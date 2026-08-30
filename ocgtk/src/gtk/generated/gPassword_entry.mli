@@ -14,8 +14,8 @@ class type password_entry_t = object
   method set_show_peek_icon : bool -> unit
   method activates_default : bool
   method set_activates_default : bool -> unit
-  method placeholder_text : string
-  method set_placeholder_text : string -> unit
+  method placeholder_text : string option
+  method set_placeholder_text : string option -> unit
   method as_password_entry : Password_entry.t
 end
 

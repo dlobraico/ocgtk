@@ -39,11 +39,11 @@ external set_activates_default : t -> bool -> unit
   = "ml_gtk_password_entry_set_activates_default"
 (** Set property: activates-default *)
 
-external get_placeholder_text : t -> string
+external get_placeholder_text : t -> string option
   = "ml_gtk_password_entry_get_placeholder_text"
 (** Get property: placeholder-text *)
 
-external set_placeholder_text : t -> string -> unit
+external set_placeholder_text : t -> string option -> unit
   = "ml_gtk_password_entry_set_placeholder_text"
 (** Set property: placeholder-text *)
 

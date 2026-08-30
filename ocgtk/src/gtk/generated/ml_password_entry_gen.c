@@ -104,7 +104,7 @@ g_value_init(&prop_gvalue, pspec->value_type);
       g_object_get_property(G_OBJECT(obj), "placeholder-text", &prop_gvalue);
           prop_value = g_value_get_string(&prop_gvalue);
 
-      result = caml_copy_string(prop_value);
+      result = Val_option_string(prop_value);
 g_value_unset(&prop_gvalue);
 CAMLreturn(result);}
 
@@ -112,7 +112,7 @@ CAMLexport CAMLprim value ml_gtk_password_entry_set_placeholder_text(value self,
 {
     CAMLparam2(self, new_value);
 GtkPasswordEntry *obj = (GtkPasswordEntry *)GtkPasswordEntry_val(self);
-    ML_DECL_CONST_STRING(c_value, String_val(new_value));
+    ML_DECL_CONST_STRING(c_value, String_option_val(new_value));
 GParamSpec *pspec = g_object_class_find_property(G_OBJECT_GET_CLASS(obj), "placeholder-text");
 if (pspec == NULL) caml_failwith("ml_gtk_password_entry_set_placeholder_text: property 'placeholder-text' not found");
 GValue prop_gvalue = G_VALUE_INIT;

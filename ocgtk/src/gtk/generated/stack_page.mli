@@ -12,7 +12,7 @@ external set_use_underline : t -> bool -> unit
   = "ml_gtk_stack_page_set_use_underline"
 (** Sets whether underlines in the page title indicate mnemonics. *)
 
-external set_title : t -> string -> unit = "ml_gtk_stack_page_set_title"
+external set_title : t -> string option -> unit = "ml_gtk_stack_page_set_title"
 (** Sets the page title. *)
 
 external set_needs_attention : t -> bool -> unit

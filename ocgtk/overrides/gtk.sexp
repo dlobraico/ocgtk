@@ -61,4 +61,45 @@
     (method update_relation_value (ignore))
     (method update_property_value (ignore))
   )
+
+  ;; ------------------------------------------------------------------
+  ;; Missing nullable annotations
+  ;;
+  ;; Each of these is a C entry point that documents NULL as meaningful and
+  ;; whose GIR simply does not say so, which left the generator emitting
+  ;; `string` where the API is `string option`. The generator itself is
+  ;; right -- it honours nullable="1" wherever the GIR carries it -- so the
+  ;; correction belongs here, where it survives regeneration, rather than in
+  ;; a hand-patched stub.
+  ;; ------------------------------------------------------------------
+
+  ;; gtk_widget_set_name(widget, NULL) resets the widget to having no name of
+  ;; its own: gtk_widget_get_name then answers the class name (G_OBJECT_TYPE_NAME)
+  ;; rather than the empty string, and the CSS matcher distinguishes the two --
+  ;; `#""` is not a selector, and a widget named "" is still a named widget. A
+  ;; caller that wants to *unset* a name it set earlier had no way to say so.
+  (class Widget
+    (method set_name (nullable name))
+  )
+
+  ;; gtk_stack_page_set_title(page, NULL) leaves the page with no title, which a
+  ;; GtkStackSwitcher renders as no button at all; "" gives it a blank button
+  ;; that is still clickable. The getter is already annotated
+  ;; (gtk_stack_page_get_title returns nullable="1"), so the pair was
+  ;; asymmetric: a title read back as None could not be written back.
+  (class StackPage
+    (method set_title (nullable setting))
+  )
+
+  ;; GtkPasswordEntry:placeholder-text carries default-value="NULL" and no
+  ;; nullable flag, so the generated getter is a *crash* rather than a wrong
+  ;; answer: gtk_password_entry_get_placeholder_text returns NULL when the
+  ;; placeholder is unset (which is its default) and the stub hands that
+  ;; straight to caml_copy_string. GtkEntry and GtkSearchEntry have the same
+  ;; property correctly annotated, so the three entry kinds could not share a
+  ;; rule. One (nullable) covers both accessors -- a property has a single
+  ;; type, and it is what the getter returns and what the setter takes.
+  (class PasswordEntry
+    (property placeholder-text (nullable))
+  )
 )

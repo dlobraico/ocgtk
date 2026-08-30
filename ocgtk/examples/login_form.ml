@@ -53,7 +53,7 @@ let () =
   let password_entry =
     new Password_entry.password_entry (Wrappers.Password_entry.new_ ())
   in
-  password_entry#set_placeholder_text "Enter password";
+  password_entry#set_placeholder_text (Some "Enter password");
   password_entry#set_show_peek_icon true;
   password_box#append (password_entry :> Widget.widget_t);
 

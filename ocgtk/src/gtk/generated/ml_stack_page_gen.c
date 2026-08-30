@@ -37,7 +37,7 @@ CAMLexport CAMLprim value ml_gtk_stack_page_set_title(value self, value arg1)
 {
 CAMLparam2(self, arg1);
 
-gtk_stack_page_set_title(GtkStackPage_val(self), String_val(arg1));
+gtk_stack_page_set_title(GtkStackPage_val(self), String_option_val(arg1));
 CAMLreturn(Val_unit);
 }
 

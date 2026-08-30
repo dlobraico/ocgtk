@@ -674,7 +674,7 @@ and Widget : sig
       by default appear non-translucent, even if they are attached to a toplevel
       that is translucent. *)
 
-  external set_name : t -> string -> unit = "ml_gtk_widget_set_name"
+  external set_name : t -> string option -> unit = "ml_gtk_widget_set_name"
   (** Sets a widgets name.
 
       Setting a name allows you to refer to the widget from a CSS file. You can
@@ -2256,7 +2256,7 @@ end = struct
       by default appear non-translucent, even if they are attached to a toplevel
       that is translucent. *)
 
-  external set_name : t -> string -> unit = "ml_gtk_widget_set_name"
+  external set_name : t -> string option -> unit = "ml_gtk_widget_set_name"
   (** Sets a widgets name.
 
       Setting a name allows you to refer to the widget from a CSS file. You can
