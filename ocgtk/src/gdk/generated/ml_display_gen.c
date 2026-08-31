@@ -121,7 +121,7 @@ gboolean result = gdk_display_map_keyval(GdkDisplay_val(self), Int_val(arg1), &o
     CAMLlocal1(ml_out2);
     ml_out2 = caml_alloc(out2_length, 0);
     for (int i = 0; i < out2_length; i++) {
-      Store_field(ml_out2, i, Val_GdkKeymapKey(&out2[i]));
+      Store_field(ml_out2, i, Val_GdkKeymapKey((GdkKeymapKey*)g_memdup2(&out2[i], sizeof(GdkKeymapKey))));
     }
 
     g_free(out2);
@@ -145,7 +145,7 @@ gboolean result = gdk_display_map_keycode(GdkDisplay_val(self), Int_val(arg1), &
     CAMLlocal1(ml_out2);
     ml_out2 = caml_alloc(out2_length, 0);
     for (int i = 0; i < out2_length; i++) {
-      Store_field(ml_out2, i, Val_GdkKeymapKey(&out2[i]));
+      Store_field(ml_out2, i, Val_GdkKeymapKey((GdkKeymapKey*)g_memdup2(&out2[i], sizeof(GdkKeymapKey))));
     }
     int out3_length = out4;
     CAMLlocal1(ml_out3);

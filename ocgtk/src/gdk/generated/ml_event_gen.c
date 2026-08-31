@@ -110,7 +110,7 @@ GdkTimeCoord* result = gdk_event_get_history(GdkEvent_val(self), &out1);
       int result_length = out1;
       ml_result = caml_alloc(result_length, 0);
       for (int i = 0; i < result_length; i++) {
-        Store_field(ml_result, i, Val_GdkTimeCoord(&result[i]));
+        Store_field(ml_result, i, Val_GdkTimeCoord((GdkTimeCoord*)g_memdup2(&result[i], sizeof(GdkTimeCoord))));
       }
       ml_result_opt = Val_some(ml_result);
             g_free(result);

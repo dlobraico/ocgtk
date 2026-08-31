@@ -294,7 +294,7 @@ graphene_rect_get_vertices(graphene_rect_t_val(self), out1);
     CAMLlocal1(ml_out1);
     ml_out1 = caml_alloc(out1_length, 0);
     for (int i = 0; i < out1_length; i++) {
-      Store_field(ml_out1, i, Val_graphene_vec2_t(&out1[i]));
+      Store_field(ml_out1, i, Val_graphene_vec2_t(g_boxed_copy(graphene_vec2_get_type(), &out1[i])));
     }
 
 CAMLreturn(ml_out1);

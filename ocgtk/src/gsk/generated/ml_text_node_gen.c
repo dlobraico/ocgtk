@@ -72,7 +72,7 @@ const PangoGlyphInfo* result = gsk_text_node_get_glyphs(GskTextNode_val(self), &
     CAMLlocal1(ml_result);
     ml_result = caml_alloc(result_length, 0);
     for (int i = 0; i < result_length; i++) {
-      Store_field(ml_result, i, Val_PangoGlyphInfo(&result[i]));
+      Store_field(ml_result, i, Val_PangoGlyphInfo((PangoGlyphInfo*)g_memdup2(&result[i], sizeof(PangoGlyphInfo))));
     }
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);

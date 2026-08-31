@@ -523,7 +523,7 @@ const PangoLogAttr* result = pango_layout_get_log_attrs_readonly(PangoLayout_val
     CAMLlocal1(ml_result);
     ml_result = caml_alloc(result_length, 0);
     for (int i = 0; i < result_length; i++) {
-      Store_field(ml_result, i, Val_PangoLogAttr(&result[i]));
+      Store_field(ml_result, i, Val_PangoLogAttr((PangoLogAttr*)g_memdup2(&result[i], sizeof(PangoLogAttr))));
     }
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
@@ -554,7 +554,7 @@ pango_layout_get_log_attrs(PangoLayout_val(self), &out1, &out2);
     CAMLlocal1(ml_out1);
     ml_out1 = caml_alloc(out1_length, 0);
     for (int i = 0; i < out1_length; i++) {
-      Store_field(ml_out1, i, Val_PangoLogAttr(&out1[i]));
+      Store_field(ml_out1, i, Val_PangoLogAttr((PangoLogAttr*)g_memdup2(&out1[i], sizeof(PangoLogAttr))));
     }
 
     g_free(out1);

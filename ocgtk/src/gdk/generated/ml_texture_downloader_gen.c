@@ -132,13 +132,13 @@ GBytes* result = gdk_texture_downloader_download_bytes_with_planes(GdkTextureDow
     CAMLlocal1(ml_out1);
     ml_out1 = caml_alloc(out1_length, 0);
     for (int i = 0; i < out1_length; i++) {
-      Store_field(ml_out1, i, Val_gsize(&out1[i]));
+      Store_field(ml_out1, i, Val_gsize(out1[i]));
     }
     int out2_length = 4;
     CAMLlocal1(ml_out2);
     ml_out2 = caml_alloc(out2_length, 0);
     for (int i = 0; i < out2_length; i++) {
-      Store_field(ml_out2, i, Val_gsize(&out2[i]));
+      Store_field(ml_out2, i, Val_gsize(out2[i]));
     }
 
 CAMLlocal1(ret);

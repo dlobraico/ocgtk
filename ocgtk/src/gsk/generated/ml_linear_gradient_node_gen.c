@@ -66,7 +66,7 @@ const GskColorStop* result = gsk_linear_gradient_node_get_color_stops(GskLinearG
     CAMLlocal1(ml_result);
     ml_result = caml_alloc(result_length, 0);
     for (int i = 0; i < result_length; i++) {
-      Store_field(ml_result, i, Val_GskColorStop(&result[i]));
+      Store_field(ml_result, i, Val_GskColorStop((GskColorStop*)g_memdup2(&result[i], sizeof(GskColorStop))));
     }
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);

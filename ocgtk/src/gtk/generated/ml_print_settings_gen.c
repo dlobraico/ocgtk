@@ -453,7 +453,7 @@ GtkPageRange* result = gtk_print_settings_get_page_ranges(GtkPrintSettings_val(s
     CAMLlocal1(ml_result);
     ml_result = caml_alloc(result_length, 0);
     for (int i = 0; i < result_length; i++) {
-      Store_field(ml_result, i, Val_GtkPageRange(&result[i]));
+      Store_field(ml_result, i, Val_GtkPageRange((GtkPageRange*)g_memdup2(&result[i], sizeof(GtkPageRange))));
     }
     g_free(result);
 CAMLlocal1(ret);
