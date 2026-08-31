@@ -373,7 +373,26 @@ let nullable_c_to_ml_expr ~ctx ~var ~(gir_type : gir_type)
               sprintf "(%s*)g_memdup2(%s, sizeof(%s))" base ptr_expr base
           | None -> ptr_expr)
   in
-  if not gir_type.nullable then sprintf "%s(%s)" mapping.c_to_ml var_expr
+  (* A transfer-full char* becomes the stub's to free the moment the call
+     returns; caml_copy_string only copies, so every such return and
+     out-parameter leaked its C string (gtk_text_buffer_get_text: 1 MB per
+     keystroke on a 1 MB buffer). Route through copy_string_g_free /
+     copy_string_g_free_option, which copy then free. The array path
+     already frees after copying — this closes the single-char* branch.
+     InOut strings are excluded: their ml→c half already g_strdups, and
+     no bound API has one. *)
+  let take_string_ownership =
+    (match gir_type.transfer_ownership with
+    | TransferFull -> true
+    | TransferNone | TransferContainer | TransferFloating -> false)
+    && is_string_type gir_type.c_type
+    && match direction with In | Out -> true | InOut -> false
+  in
+  if take_string_ownership then
+    if gir_type.nullable then
+      sprintf "copy_string_g_free_option(%s)" var_expr
+    else sprintf "copy_string_g_free(%s)" var_expr
+  else if not gir_type.nullable then sprintf "%s(%s)" mapping.c_to_ml var_expr
   else
     match gir_type with
     | { c_type; _ } when is_string_type c_type ->

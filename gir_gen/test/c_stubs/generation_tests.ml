@@ -906,6 +906,82 @@ let test_gbytes_transfer_full_return_plain () =
        "g_boxed_copy")
 
 (* ========================================================================= *)
+(* Transfer-full char* returns and out-params must free the original.
+   caml_copy_string only copies; the owned C string leaked on every call
+   (gtk_text_buffer_get_text and siblings: 1 MB per keystroke on a 1 MB
+   buffer). The array path already frees after copying — these pin the
+   single-char* branch. *)
+(* ========================================================================= *)
+
+let string_return_code ~transfer ~nullable =
+  let ctx = create_test_context () in
+  let return_type =
+    make_return_type ~name:"utf8" ~c_type:(Some "gchar*")
+      ~transfer_ownership:transfer ~nullable ()
+  in
+  let meth =
+    make_gir_method ~method_name:"get_text"
+      ~c_identifier:"gtk_text_buffer_get_text" ~return_type ()
+  in
+  Gir_gen_lib.Generate.C_stub_method.generate_c_method ~ctx
+    ~c_type:"GtkTextBuffer" meth "TextBuffer"
+
+let test_transfer_full_string_return_freed () =
+  let code =
+    string_return_code ~transfer:Gir_gen_lib.Types.TransferFull ~nullable:false
+  in
+  Alcotest.(check bool)
+    "transfer-full char* return is copied then freed" true
+    (contains code "copy_string_g_free(result)");
+  Alcotest.(check bool)
+    "the leaking plain copy is gone" false
+    (contains code "caml_copy_string(result)")
+
+let test_transfer_full_nullable_string_return_freed () =
+  let code =
+    string_return_code ~transfer:Gir_gen_lib.Types.TransferFull ~nullable:true
+  in
+  Alcotest.(check bool)
+    "nullable transfer-full char* return uses the option twin" true
+    (contains code "copy_string_g_free_option(result)")
+
+let test_transfer_none_string_return_not_freed () =
+  let code =
+    string_return_code ~transfer:Gir_gen_lib.Types.TransferNone ~nullable:false
+  in
+  Alcotest.(check bool)
+    "borrowed char* return is only copied" true
+    (contains code "caml_copy_string(result)");
+  Alcotest.(check bool)
+    "and never freed" false
+    (contains code "copy_string_g_free")
+
+let test_transfer_full_string_out_param_freed () =
+  let ctx = create_test_context () in
+  let param_type =
+    make_gir_type ~name:"utf8" ~c_type:"gchar**"
+      ~transfer_ownership:Gir_gen_lib.Types.TransferFull ()
+  in
+  let meth =
+    make_gir_method ~method_name:"get_strings"
+      ~c_identifier:"gtk_widget_get_strings"
+      ~return_type:(make_gir_type ~name:"none" ~c_type:"void" ())
+      ~parameters:
+        [
+          make_gir_param ~param_name:"text" ~param_type
+            ~direction:Gir_gen_lib.Types.Out ();
+        ]
+      ()
+  in
+  let code =
+    Gir_gen_lib.Generate.C_stub_method.generate_c_method ~ctx
+      ~c_type:"GtkWidget" meth "Widget"
+  in
+  Alcotest.(check bool)
+    "transfer-full char* out-param is copied then freed" true
+    (contains code "copy_string_g_free(out1)")
+
+(* ========================================================================= *)
 (* GList return element ownership (score-library-ole) *)
 (* ========================================================================= *)
 
@@ -1167,6 +1243,15 @@ let tests =
       test_gbytes_transfer_none_return_refs;
     Alcotest.test_case "GBytes transfer-full return adopted plainly" `Quick
       test_gbytes_transfer_full_return_plain;
+    (* Transfer-full char* returns/out-params free the original *)
+    Alcotest.test_case "transfer-full char* return is freed" `Quick
+      test_transfer_full_string_return_freed;
+    Alcotest.test_case "nullable transfer-full char* return is freed" `Quick
+      test_transfer_full_nullable_string_return_freed;
+    Alcotest.test_case "transfer-none char* return is not freed" `Quick
+      test_transfer_none_string_return_not_freed;
+    Alcotest.test_case "transfer-full char* out-param is freed" `Quick
+      test_transfer_full_string_out_param_freed;
     (* GList element ownership (score-library-ole) *)
     Alcotest.test_case "List transfer-container ref_sinks elements" `Quick
       test_list_borrowed_gobject_elements_ref_sink;

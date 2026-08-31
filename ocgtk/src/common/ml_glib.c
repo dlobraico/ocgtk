@@ -286,6 +286,20 @@ CAMLprim value copy_string_g_free(char *str)
     CAMLreturn(res);
 }
 
+/* Nullable twin of copy_string_g_free: NULL maps to None; otherwise the
+ * string is copied into Some and the transfer-full original is freed. */
+CAMLprim value copy_string_g_free_option(char *str)
+{
+    CAMLparam0();
+    CAMLlocal1(res);
+
+    if (str == NULL)
+        CAMLreturn(Val_none);
+    res = caml_copy_string(str);
+    g_free(str);
+    CAMLreturn(caml_alloc_some(res));
+}
+
 /* Check if string is NULL and copy appropriately */
 value copy_string_check(const char *str)
 {

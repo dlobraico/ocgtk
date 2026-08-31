@@ -202,6 +202,10 @@ extern int ml_closure_exception_flag;
 
 value copy_string_check(const char *str);
 value copy_string_g_free(char *str);
+/* Nullable twin: NULL -> Val_none, otherwise Some(copy) + g_free.
+   The pair is what generated stubs use for transfer-full char* returns
+   and out-parameters, which the caller owns and must free. */
+value copy_string_g_free_option(char *str);
 value copy_string_v(const gchar * const *v);
 
 /* Copy an OCaml string to a newly allocated mutable C string.
