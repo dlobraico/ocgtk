@@ -310,7 +310,7 @@ CAMLparam1(self);
 GdkRectangle out1;
 
 gtk_tree_view_get_visible_rect(GtkTreeView_val(self), &out1);
-CAMLreturn(Val_GdkRectangle(&out1));
+CAMLreturn(Val_GdkRectangle(g_boxed_copy(gdk_rectangle_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_gtk_tree_view_get_tooltip_column(value self)
@@ -334,7 +334,7 @@ CAMLexport CAMLprim value ml_gtk_tree_view_get_selection(value self)
 CAMLparam1(self);
 
 GtkTreeSelection* result = gtk_tree_view_get_selection(GtkTreeView_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkTreeSelection(result));
 }
 
@@ -343,7 +343,7 @@ CAMLexport CAMLprim value ml_gtk_tree_view_get_search_entry(value self)
 CAMLparam1(self);
 
 GtkEditable* result = gtk_tree_view_get_search_entry(GtkTreeView_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkEditable));
 }
 
@@ -384,7 +384,7 @@ CAMLexport CAMLprim value ml_gtk_tree_view_get_model(value self)
 CAMLparam1(self);
 
 GtkTreeModel* result = gtk_tree_view_get_model(GtkTreeView_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkTreeModel));
 }
 
@@ -449,7 +449,7 @@ CAMLexport CAMLprim value ml_gtk_tree_view_get_expander_column(value self)
 CAMLparam1(self);
 
 GtkTreeViewColumn* result = gtk_tree_view_get_expander_column(GtkTreeView_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkTreeViewColumn));
 }
 
@@ -485,7 +485,7 @@ CAMLexport CAMLprim value ml_gtk_tree_view_get_column(value self, value arg1)
 CAMLparam2(self, arg1);
 
 GtkTreeViewColumn* result = gtk_tree_view_get_column(GtkTreeView_val(self), Int_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkTreeViewColumn));
 }
 
@@ -495,7 +495,7 @@ CAMLparam3(self, arg1, arg2);
 GdkRectangle out3;
 
 gtk_tree_view_get_cell_area(GtkTreeView_val(self), Option_val(arg1, GtkTreePath_val, NULL), Option_val(arg2, GtkTreeViewColumn_val, NULL), &out3);
-CAMLreturn(Val_GdkRectangle(&out3));
+CAMLreturn(Val_GdkRectangle(g_boxed_copy(gdk_rectangle_get_type(), &out3)));
 }
 
 CAMLexport CAMLprim value ml_gtk_tree_view_get_background_area(value self, value arg1, value arg2)
@@ -504,7 +504,7 @@ CAMLparam3(self, arg1, arg2);
 GdkRectangle out3;
 
 gtk_tree_view_get_background_area(GtkTreeView_val(self), Option_val(arg1, GtkTreePath_val, NULL), Option_val(arg2, GtkTreeViewColumn_val, NULL), &out3);
-CAMLreturn(Val_GdkRectangle(&out3));
+CAMLreturn(Val_GdkRectangle(g_boxed_copy(gdk_rectangle_get_type(), &out3)));
 }
 
 CAMLexport CAMLprim value ml_gtk_tree_view_get_activate_on_single_click(value self)

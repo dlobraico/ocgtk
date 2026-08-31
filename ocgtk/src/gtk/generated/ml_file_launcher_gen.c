@@ -123,7 +123,7 @@ CAMLexport CAMLprim value ml_gtk_file_launcher_get_file(value self)
 CAMLparam1(self);
 
 GFile* result = gtk_file_launcher_get_file(GtkFileLauncher_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GFile));
 }
 

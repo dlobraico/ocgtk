@@ -63,7 +63,7 @@ CAMLexport CAMLprim value ml_gtk_frame_get_label_widget(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_frame_get_label_widget(GtkFrame_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -88,6 +88,6 @@ CAMLexport CAMLprim value ml_gtk_frame_get_child(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_frame_get_child(GtkFrame_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }

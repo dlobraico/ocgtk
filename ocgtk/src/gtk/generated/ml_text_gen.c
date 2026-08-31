@@ -265,7 +265,7 @@ CAMLexport CAMLprim value ml_gtk_text_get_extra_menu(value self)
 CAMLparam1(self);
 
 GMenuModel* result = gtk_text_get_extra_menu(GtkText_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GMenuModel));
 }
 
@@ -282,7 +282,7 @@ CAMLexport CAMLprim value ml_gtk_text_get_buffer(value self)
 CAMLparam1(self);
 
 GtkEntryBuffer* result = gtk_text_get_buffer(GtkText_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkEntryBuffer(result));
 }
 
@@ -314,8 +314,8 @@ graphene_rect_t out3;
 gtk_text_compute_cursor_extents(GtkText_val(self), Gsize_val(arg1), &out2, &out3);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
-    Store_field(ret, 0, Val_graphene_rect_t(&out2));
-    Store_field(ret, 1, Val_graphene_rect_t(&out3));
+    Store_field(ret, 0, Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out2)));
+    Store_field(ret, 1, Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out3)));
     CAMLreturn(ret);
 }
 

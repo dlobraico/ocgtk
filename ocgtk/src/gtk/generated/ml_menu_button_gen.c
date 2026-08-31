@@ -242,7 +242,7 @@ CAMLexport CAMLprim value ml_gtk_menu_button_get_popover(value self)
 CAMLparam1(self);
 
 GtkPopover* result = gtk_menu_button_get_popover(GtkMenuButton_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkPopover));
 }
 
@@ -251,7 +251,7 @@ CAMLexport CAMLprim value ml_gtk_menu_button_get_menu_model(value self)
 CAMLparam1(self);
 
 GMenuModel* result = gtk_menu_button_get_menu_model(GtkMenuButton_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GMenuModel));
 }
 
@@ -294,7 +294,7 @@ CAMLexport CAMLprim value ml_gtk_menu_button_get_child(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_menu_button_get_child(GtkMenuButton_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 

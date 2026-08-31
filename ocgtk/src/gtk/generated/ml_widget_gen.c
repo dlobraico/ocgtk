@@ -266,7 +266,7 @@ CAMLexport CAMLprim value ml_gtk_widget_set_layout_manager(value self, value arg
 {
 CAMLparam2(self, arg1);
 
-gtk_widget_set_layout_manager(GtkWidget_val(self), Option_val(arg1, GtkLayoutManager_val, NULL));
+gtk_widget_set_layout_manager(GtkWidget_val(self), (Option_val(arg1, GtkLayoutManager_val, NULL) ? g_object_ref(Option_val(arg1, GtkLayoutManager_val, NULL)) : NULL));
 CAMLreturn(Val_unit);
 }
 
@@ -474,7 +474,7 @@ CAMLexport CAMLprim value ml_gtk_widget_pick(value self, value arg1, value arg2,
 CAMLparam4(self, arg1, arg2, arg3);
 
 GtkWidget* result = gtk_widget_pick(GtkWidget_val(self), Double_val(arg1), Double_val(arg2), GtkPickFlags_val(arg3));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -736,7 +736,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_template_child(value self, value arg
 CAMLparam3(self, arg1, arg2);
 
 GObject* result = gtk_widget_get_template_child(GtkWidget_val(self), GType_val(arg1), String_val(arg2));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(ml_gobject_val_of_ext(result));
 }
 
@@ -745,7 +745,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_style_context(value self)
 CAMLparam1(self);
 
 GtkStyleContext* result = gtk_widget_get_style_context(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkStyleContext(result));
 }
 
@@ -784,7 +784,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_settings(value self)
 CAMLparam1(self);
 
 GtkSettings* result = gtk_widget_get_settings(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkSettings(result));
 }
 
@@ -809,7 +809,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_root(value self)
 CAMLparam1(self);
 
 GtkRoot* result = gtk_widget_get_root(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkRoot));
 }
 
@@ -842,7 +842,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_primary_clipboard(value self)
 CAMLparam1(self);
 
 GdkClipboard* result = gtk_widget_get_primary_clipboard(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkClipboard(result));
 }
 
@@ -851,7 +851,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_prev_sibling(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_widget_get_prev_sibling(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -874,7 +874,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_parent(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_widget_get_parent(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -883,7 +883,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_pango_context(value self)
 CAMLparam1(self);
 
 PangoContext* result = gtk_widget_get_pango_context(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_PangoContext(result));
 }
 
@@ -908,7 +908,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_next_sibling(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_widget_get_next_sibling(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -917,7 +917,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_native(value self)
 CAMLparam1(self);
 
 GtkNative* result = gtk_widget_get_native(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkNative));
 }
 
@@ -995,7 +995,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_layout_manager(value self)
 CAMLparam1(self);
 
 GtkLayoutManager* result = gtk_widget_get_layout_manager(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkLayoutManager));
 }
 
@@ -1004,7 +1004,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_last_child(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_widget_get_last_child(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -1053,7 +1053,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_frame_clock(value self)
 CAMLparam1(self);
 
 GdkFrameClock* result = gtk_widget_get_frame_clock(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkFrameClock));
 }
 
@@ -1071,7 +1071,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_font_map(value self)
 CAMLparam1(self);
 
 PangoFontMap* result = gtk_widget_get_font_map(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_PangoFontMap));
 }
 
@@ -1096,7 +1096,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_focus_child(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_widget_get_focus_child(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -1105,7 +1105,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_first_child(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_widget_get_first_child(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -1114,7 +1114,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_display(value self)
 CAMLparam1(self);
 
 GdkDisplay* result = gtk_widget_get_display(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkDisplay(result));
 }
 
@@ -1131,7 +1131,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_cursor(value self)
 CAMLparam1(self);
 
 GdkCursor* result = gtk_widget_get_cursor(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkCursor));
 }
 
@@ -1189,7 +1189,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_clipboard(value self)
 CAMLparam1(self);
 
 GdkClipboard* result = gtk_widget_get_clipboard(GtkWidget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkClipboard(result));
 }
 
@@ -1243,7 +1243,7 @@ CAMLexport CAMLprim value ml_gtk_widget_get_ancestor(value self, value arg1)
 CAMLparam2(self, arg1);
 
 GtkWidget* result = gtk_widget_get_ancestor(GtkWidget_val(self), GType_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -1342,7 +1342,7 @@ gboolean result = gtk_widget_compute_transform(GtkWidget_val(self), GtkWidget_va
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_graphene_matrix_t(&out2));
+    Store_field(ret, 1, Val_graphene_matrix_t(g_boxed_copy(graphene_matrix_get_type(), &out2)));
     CAMLreturn(ret);
 }
 
@@ -1355,7 +1355,7 @@ gboolean result = gtk_widget_compute_point(GtkWidget_val(self), GtkWidget_val(ar
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_graphene_point_t(&out3));
+    Store_field(ret, 1, Val_graphene_point_t(g_boxed_copy(graphene_point_get_type(), &out3)));
     CAMLreturn(ret);
 }
 
@@ -1376,7 +1376,7 @@ gboolean result = gtk_widget_compute_bounds(GtkWidget_val(self), GtkWidget_val(a
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_graphene_rect_t(&out2));
+    Store_field(ret, 1, Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out2)));
     CAMLreturn(ret);
 }
 
@@ -1416,15 +1416,6 @@ CAMLexport CAMLprim value ml_gtk_widget_add_controller(value self, value arg1)
 {
 CAMLparam2(self, arg1);
 
-/* score-library-eqr follow-up: the `controller` parameter is
- * transfer-ownership="full" -- gtk_widget_add_controller consumes the
- * caller's reference, while the OCaml wrapper's finalizer still drops its
- * own on GC. Passing the wrapper's only ref made widget teardown + wrapper
- * GC double-drop it (GTK_IS_EVENT_CONTROLLER criticals, then segfaults
- * once the constructor stubs stopped over-sinking). Hand GTK its OWN
- * reference instead. gir_gen now emits this for transfer-full GObject
- * in-params (c_stub_helpers.ml), so regeneration converges -- until then,
- * re-apply on any vendor re-sync (docs/dev-notes.md). */
 gtk_widget_add_controller(GtkWidget_val(self), g_object_ref(GtkEventController_val(arg1)));
 CAMLreturn(Val_unit);
 }

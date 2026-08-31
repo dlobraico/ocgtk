@@ -49,7 +49,7 @@ CAMLparam2(self, arg1);
 graphene_sphere_t out2;
 
 graphene_sphere_translate(graphene_sphere_t_val(self), graphene_point3d_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_sphere_t(&out2));
+CAMLreturn(Val_graphene_sphere_t(g_boxed_copy(graphene_sphere_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_graphene_sphere_is_empty(value self)
@@ -113,7 +113,7 @@ CAMLparam1(self);
 graphene_point3d_t out1;
 
 graphene_sphere_get_center(graphene_sphere_t_val(self), &out1);
-CAMLreturn(Val_graphene_point3d_t(&out1));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_sphere_get_bounding_box(value self)
@@ -122,7 +122,7 @@ CAMLparam1(self);
 graphene_box_t out1;
 
 graphene_sphere_get_bounding_box(graphene_sphere_t_val(self), &out1);
-CAMLreturn(Val_graphene_box_t(&out1));
+CAMLreturn(Val_graphene_box_t(g_boxed_copy(graphene_box_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_sphere_equal(value self, value arg1)

@@ -21,7 +21,7 @@ CAMLexport CAMLprim value ml_gtk_numeric_sorter_new(value arg1)
 {
 CAMLparam1(arg1);
 
-GtkNumericSorter *obj = gtk_numeric_sorter_new(Option_val(arg1, GtkExpression_val, NULL));
+GtkNumericSorter *obj = gtk_numeric_sorter_new((Option_val(arg1, GtkExpression_val, NULL) ? gtk_expression_ref((GtkExpression*)Option_val(arg1, GtkExpression_val, NULL)) : NULL));
 
 CAMLreturn(Val_GtkNumericSorter(obj));
 }
@@ -54,6 +54,6 @@ CAMLexport CAMLprim value ml_gtk_numeric_sorter_get_expression(value self)
 CAMLparam1(self);
 
 GtkExpression* result = gtk_numeric_sorter_get_expression(GtkNumericSorter_val(self));
-if (result) g_object_ref_sink(result);
+if (result) gtk_expression_ref((GtkExpression*)result);
 CAMLreturn(Val_option(result, Val_GtkExpression));
 }

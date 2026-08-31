@@ -110,7 +110,7 @@ CAMLexport CAMLprim value ml_g_zlib_compressor_get_file_info(value self)
 CAMLparam1(self);
 
 GFileInfo* result = g_zlib_compressor_get_file_info(GZlibCompressor_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GFileInfo));
 }
 

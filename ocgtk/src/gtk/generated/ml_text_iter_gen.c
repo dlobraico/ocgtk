@@ -182,7 +182,7 @@ CAMLexport CAMLprim value ml_gtk_text_iter_get_visible_text(value self, value ar
 CAMLparam2(self, arg1);
 
 char* result = gtk_text_iter_get_visible_text(GtkTextIter_val(self), GtkTextIter_val(arg1));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_text_iter_get_visible_slice(value self, value arg1)
@@ -190,7 +190,7 @@ CAMLexport CAMLprim value ml_gtk_text_iter_get_visible_slice(value self, value a
 CAMLparam2(self, arg1);
 
 char* result = gtk_text_iter_get_visible_slice(GtkTextIter_val(self), GtkTextIter_val(arg1));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_text_iter_get_visible_line_offset(value self)
@@ -225,7 +225,7 @@ CAMLexport CAMLprim value ml_gtk_text_iter_get_text(value self, value arg1)
 CAMLparam2(self, arg1);
 
 char* result = gtk_text_iter_get_text(GtkTextIter_val(self), GtkTextIter_val(arg1));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_text_iter_get_tags(value self)
@@ -244,7 +244,7 @@ CAMLexport CAMLprim value ml_gtk_text_iter_get_slice(value self, value arg1)
 CAMLparam2(self, arg1);
 
 char* result = gtk_text_iter_get_slice(GtkTextIter_val(self), GtkTextIter_val(arg1));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_text_iter_get_paintable(value self)
@@ -252,7 +252,7 @@ CAMLexport CAMLprim value ml_gtk_text_iter_get_paintable(value self)
 CAMLparam1(self);
 
 GdkPaintable* result = gtk_text_iter_get_paintable(GtkTextIter_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkPaintable));
 }
 
@@ -312,7 +312,7 @@ CAMLexport CAMLprim value ml_gtk_text_iter_get_child_anchor(value self)
 CAMLparam1(self);
 
 GtkTextChildAnchor* result = gtk_text_iter_get_child_anchor(GtkTextIter_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkTextChildAnchor));
 }
 
@@ -345,7 +345,7 @@ CAMLexport CAMLprim value ml_gtk_text_iter_get_buffer(value self)
 CAMLparam1(self);
 
 GtkTextBuffer* result = gtk_text_iter_get_buffer(GtkTextIter_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkTextBuffer(result));
 }
 

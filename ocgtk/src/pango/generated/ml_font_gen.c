@@ -76,8 +76,8 @@ PangoRectangle out3;
 pango_font_get_glyph_extents(PangoFont_val(self), Int_val(arg1), &out2, &out3);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
-    Store_field(ret, 0, Val_PangoRectangle(&out2));
-    Store_field(ret, 1, Val_PangoRectangle(&out3));
+    Store_field(ret, 0, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out2, sizeof(PangoRectangle))));
+    Store_field(ret, 1, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out3, sizeof(PangoRectangle))));
     CAMLreturn(ret);
 }
 
@@ -88,7 +88,7 @@ CAMLexport CAMLprim value ml_pango_font_get_font_map(value self)
 CAMLparam1(self);
 
 PangoFontMap* result = pango_font_get_font_map(PangoFont_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_PangoFontMap));
 }
 
@@ -110,7 +110,7 @@ CAMLexport CAMLprim value ml_pango_font_get_face(value self)
 CAMLparam1(self);
 
 PangoFontFace* result = pango_font_get_face(PangoFont_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_PangoFontFace));
 }
 

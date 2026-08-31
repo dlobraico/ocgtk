@@ -41,7 +41,7 @@ CAMLparam2(self, arg1);
 graphene_rect_t out2;
 
 graphene_rect_union(graphene_rect_t_val(self), graphene_rect_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_rect_t(&out2));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out2)));
 }
 
 #if GRAPHENE_VERSION >= GRAPHENE_ENCODE_VERSION(1,10,0)
@@ -52,7 +52,7 @@ CAMLparam3(self, arg1, arg2);
 graphene_rect_t out3;
 
 graphene_rect_scale(graphene_rect_t_val(self), Double_val(arg1), Double_val(arg2), &out3);
-CAMLreturn(Val_graphene_rect_t(&out3));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out3)));
 }
 
 #else
@@ -85,7 +85,7 @@ CAMLparam1(self);
 graphene_rect_t out1;
 
 graphene_rect_round_extents(graphene_rect_t_val(self), &out1);
-CAMLreturn(Val_graphene_rect_t(&out1));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out1)));
 }
 
 #else
@@ -107,7 +107,7 @@ CAMLparam1(self);
 graphene_rect_t out1;
 
 graphene_rect_round(graphene_rect_t_val(self), &out1);
-CAMLreturn(Val_graphene_rect_t(&out1));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out1)));
 }
 
 #else
@@ -129,7 +129,7 @@ CAMLparam3(self, arg1, arg2);
 graphene_rect_t out3;
 
 graphene_rect_offset_r(graphene_rect_t_val(self), Double_val(arg1), Double_val(arg2), &out3);
-CAMLreturn(Val_graphene_rect_t(&out3));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out3)));
 }
 
 #else
@@ -162,7 +162,7 @@ CAMLparam1(self);
 graphene_rect_t out1;
 
 graphene_rect_normalize_r(graphene_rect_t_val(self), &out1);
-CAMLreturn(Val_graphene_rect_t(&out1));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out1)));
 }
 
 #else
@@ -194,7 +194,7 @@ bool result = graphene_rect_intersection(graphene_rect_t_val(self), graphene_rec
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_graphene_rect_t(&out2));
+    Store_field(ret, 1, Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out2)));
     CAMLreturn(ret);
 }
 
@@ -204,7 +204,7 @@ CAMLparam3(self, arg1, arg2);
 graphene_rect_t out3;
 
 graphene_rect_interpolate(graphene_rect_t_val(self), graphene_rect_t_val(arg1), Double_val(arg2), &out3);
-CAMLreturn(Val_graphene_rect_t(&out3));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out3)));
 }
 
 #if GRAPHENE_VERSION >= GRAPHENE_ENCODE_VERSION(1,4,0)
@@ -215,7 +215,7 @@ CAMLparam3(self, arg1, arg2);
 graphene_rect_t out3;
 
 graphene_rect_inset_r(graphene_rect_t_val(self), Double_val(arg1), Double_val(arg2), &out3);
-CAMLreturn(Val_graphene_rect_t(&out3));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out3)));
 }
 
 #else
@@ -317,7 +317,7 @@ CAMLparam1(self);
 graphene_point_t out1;
 
 graphene_rect_get_top_right(graphene_rect_t_val(self), &out1);
-CAMLreturn(Val_graphene_point_t(&out1));
+CAMLreturn(Val_graphene_point_t(g_boxed_copy(graphene_point_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_rect_get_top_left(value self)
@@ -326,7 +326,7 @@ CAMLparam1(self);
 graphene_point_t out1;
 
 graphene_rect_get_top_left(graphene_rect_t_val(self), &out1);
-CAMLreturn(Val_graphene_point_t(&out1));
+CAMLreturn(Val_graphene_point_t(g_boxed_copy(graphene_point_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_rect_get_height(value self)
@@ -343,7 +343,7 @@ CAMLparam1(self);
 graphene_point_t out1;
 
 graphene_rect_get_center(graphene_rect_t_val(self), &out1);
-CAMLreturn(Val_graphene_point_t(&out1));
+CAMLreturn(Val_graphene_point_t(g_boxed_copy(graphene_point_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_rect_get_bottom_right(value self)
@@ -352,7 +352,7 @@ CAMLparam1(self);
 graphene_point_t out1;
 
 graphene_rect_get_bottom_right(graphene_rect_t_val(self), &out1);
-CAMLreturn(Val_graphene_point_t(&out1));
+CAMLreturn(Val_graphene_point_t(g_boxed_copy(graphene_point_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_rect_get_bottom_left(value self)
@@ -361,7 +361,7 @@ CAMLparam1(self);
 graphene_point_t out1;
 
 graphene_rect_get_bottom_left(graphene_rect_t_val(self), &out1);
-CAMLreturn(Val_graphene_point_t(&out1));
+CAMLreturn(Val_graphene_point_t(g_boxed_copy(graphene_point_get_type(), &out1)));
 }
 
 #if GRAPHENE_VERSION >= GRAPHENE_ENCODE_VERSION(1,10,0)
@@ -393,7 +393,7 @@ CAMLparam2(self, arg1);
 graphene_rect_t out2;
 
 graphene_rect_expand(graphene_rect_t_val(self), graphene_point_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_rect_t(&out2));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out2)));
 }
 
 #else

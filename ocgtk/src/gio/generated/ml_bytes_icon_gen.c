@@ -31,6 +31,7 @@ CAMLexport CAMLprim value ml_g_bytes_icon_get_bytes(value self)
 CAMLparam1(self);
 
 GBytes* result = g_bytes_icon_get_bytes(GBytesIcon_val(self));
+if (result) result = g_boxed_copy(g_bytes_get_type(), result);
 CAMLreturn(Val_GBytes(result));
 }
 

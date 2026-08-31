@@ -36,6 +36,6 @@ CAMLexport CAMLprim value ml_pango_fontset_simple_append(value self, value arg1)
 {
 CAMLparam2(self, arg1);
 
-pango_fontset_simple_append(PangoFontsetSimple_val(self), PangoFont_val(arg1));
+pango_fontset_simple_append(PangoFontsetSimple_val(self), g_object_ref(PangoFont_val(arg1)));
 CAMLreturn(Val_unit);
 }

@@ -86,7 +86,7 @@ CAMLexport CAMLprim value ml_gsk_text_node_get_font(value self)
 CAMLparam1(self);
 
 PangoFont* result = gsk_text_node_get_font(GskTextNode_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_PangoFont(result));
 }
 

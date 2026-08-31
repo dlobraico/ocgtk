@@ -103,7 +103,7 @@ CAMLexport CAMLprim value ml_pango_renderer_get_layout(value self)
 CAMLparam1(self);
 
 PangoLayout* result = pango_renderer_get_layout(PangoRenderer_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_PangoLayout));
 }
 

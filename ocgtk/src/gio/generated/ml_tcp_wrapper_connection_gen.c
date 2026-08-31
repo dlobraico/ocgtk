@@ -31,7 +31,7 @@ CAMLexport CAMLprim value ml_g_tcp_wrapper_connection_get_base_io_stream(value s
 CAMLparam1(self);
 
 GIOStream* result = g_tcp_wrapper_connection_get_base_io_stream(GTcpWrapperConnection_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GIOStream(result));
 }
 

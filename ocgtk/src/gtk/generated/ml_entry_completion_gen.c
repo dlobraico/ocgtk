@@ -142,7 +142,7 @@ CAMLexport CAMLprim value ml_gtk_entry_completion_get_model(value self)
 CAMLparam1(self);
 
 GtkTreeModel* result = gtk_entry_completion_get_model(GtkEntryCompletion_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkTreeModel));
 }
 
@@ -175,7 +175,7 @@ CAMLexport CAMLprim value ml_gtk_entry_completion_get_entry(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_entry_completion_get_entry(GtkEntryCompletion_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkWidget(result));
 }
 
@@ -192,7 +192,7 @@ CAMLexport CAMLprim value ml_gtk_entry_completion_compute_prefix(value self, val
 CAMLparam2(self, arg1);
 
 char* result = gtk_entry_completion_compute_prefix(GtkEntryCompletion_val(self), String_val(arg1));
-CAMLreturn(Val_option_string(result));
+CAMLreturn(copy_string_g_free_option(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_entry_completion_complete(value self)

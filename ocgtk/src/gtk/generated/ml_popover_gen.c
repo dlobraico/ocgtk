@@ -139,7 +139,7 @@ gboolean result = gtk_popover_get_pointing_to(GtkPopover_val(self), &out1);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_GdkRectangle(&out1));
+    Store_field(ret, 1, Val_GdkRectangle(g_boxed_copy(gdk_rectangle_get_type(), &out1)));
     CAMLreturn(ret);
 }
 
@@ -178,7 +178,7 @@ CAMLexport CAMLprim value ml_gtk_popover_get_child(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_popover_get_child(GtkPopover_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 

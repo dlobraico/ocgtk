@@ -72,8 +72,8 @@ PangoRectangle out2;
 pango_layout_iter_get_run_extents(PangoLayoutIter_val(self), &out1, &out2);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
-    Store_field(ret, 0, Val_PangoRectangle(&out1));
-    Store_field(ret, 1, Val_PangoRectangle(&out2));
+    Store_field(ret, 0, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out1, sizeof(PangoRectangle))));
+    Store_field(ret, 1, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out2, sizeof(PangoRectangle))));
     CAMLreturn(ret);
 }
 
@@ -143,8 +143,8 @@ PangoRectangle out2;
 pango_layout_iter_get_line_extents(PangoLayoutIter_val(self), &out1, &out2);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
-    Store_field(ret, 0, Val_PangoRectangle(&out1));
-    Store_field(ret, 1, Val_PangoRectangle(&out2));
+    Store_field(ret, 0, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out1, sizeof(PangoRectangle))));
+    Store_field(ret, 1, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out2, sizeof(PangoRectangle))));
     CAMLreturn(ret);
 }
 
@@ -166,8 +166,8 @@ PangoRectangle out2;
 pango_layout_iter_get_layout_extents(PangoLayoutIter_val(self), &out1, &out2);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
-    Store_field(ret, 0, Val_PangoRectangle(&out1));
-    Store_field(ret, 1, Val_PangoRectangle(&out2));
+    Store_field(ret, 0, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out1, sizeof(PangoRectangle))));
+    Store_field(ret, 1, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out2, sizeof(PangoRectangle))));
     CAMLreturn(ret);
 }
 
@@ -178,7 +178,7 @@ CAMLexport CAMLprim value ml_pango_layout_iter_get_layout(value self)
 CAMLparam1(self);
 
 PangoLayout* result = pango_layout_iter_get_layout(PangoLayoutIter_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_PangoLayout));
 }
 
@@ -210,8 +210,8 @@ PangoRectangle out2;
 pango_layout_iter_get_cluster_extents(PangoLayoutIter_val(self), &out1, &out2);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
-    Store_field(ret, 0, Val_PangoRectangle(&out1));
-    Store_field(ret, 1, Val_PangoRectangle(&out2));
+    Store_field(ret, 0, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out1, sizeof(PangoRectangle))));
+    Store_field(ret, 1, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out2, sizeof(PangoRectangle))));
     CAMLreturn(ret);
 }
 
@@ -221,7 +221,7 @@ CAMLparam1(self);
 PangoRectangle out1;
 
 pango_layout_iter_get_char_extents(PangoLayoutIter_val(self), &out1);
-CAMLreturn(Val_PangoRectangle(&out1));
+CAMLreturn(Val_PangoRectangle((PangoRectangle*)g_memdup2(&out1, sizeof(PangoRectangle))));
 }
 
 CAMLexport CAMLprim value ml_pango_layout_iter_get_baseline(value self)

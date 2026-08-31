@@ -250,7 +250,7 @@ CAMLexport CAMLprim value ml_gtk_spin_button_get_adjustment(value self)
 CAMLparam1(self);
 
 GtkAdjustment* result = gtk_spin_button_get_adjustment(GtkSpinButton_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkAdjustment(result));
 }
 

@@ -107,7 +107,7 @@ CAMLexport CAMLprim value ml_pango_font_map_get_family(value self, value arg1)
 CAMLparam2(self, arg1);
 
 PangoFontFamily* result = pango_font_map_get_family(PangoFontMap_val(self), String_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_PangoFontFamily));
 }
 

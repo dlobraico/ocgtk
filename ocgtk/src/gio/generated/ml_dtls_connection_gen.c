@@ -179,7 +179,7 @@ CAMLexport CAMLprim value ml_g_dtls_connection_get_peer_certificate(value self)
 CAMLparam1(self);
 
 GTlsCertificate* result = g_dtls_connection_get_peer_certificate(GDtlsConnection_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GTlsCertificate));
 }
 
@@ -209,7 +209,7 @@ CAMLexport CAMLprim value ml_g_dtls_connection_get_interaction(value self)
 CAMLparam1(self);
 
 GTlsInteraction* result = g_dtls_connection_get_interaction(GDtlsConnection_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GTlsInteraction));
 }
 
@@ -218,7 +218,7 @@ CAMLexport CAMLprim value ml_g_dtls_connection_get_database(value self)
 CAMLparam1(self);
 
 GTlsDatabase* result = g_dtls_connection_get_database(GDtlsConnection_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GTlsDatabase));
 }
 
@@ -229,7 +229,7 @@ CAMLexport CAMLprim value ml_g_dtls_connection_get_ciphersuite_name(value self)
 CAMLparam1(self);
 
 gchar* result = g_dtls_connection_get_ciphersuite_name(GDtlsConnection_val(self));
-CAMLreturn(Val_option_string(result));
+CAMLreturn(copy_string_g_free_option(result));
 }
 
 #else
@@ -248,7 +248,7 @@ CAMLexport CAMLprim value ml_g_dtls_connection_get_certificate(value self)
 CAMLparam1(self);
 
 GTlsCertificate* result = g_dtls_connection_get_certificate(GDtlsConnection_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GTlsCertificate));
 }
 

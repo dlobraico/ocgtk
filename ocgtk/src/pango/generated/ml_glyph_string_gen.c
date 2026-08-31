@@ -131,8 +131,8 @@ PangoRectangle out5;
 pango_glyph_string_extents_range(PangoGlyphString_val(self), Int_val(arg1), Int_val(arg2), PangoFont_val(arg3), &out4, &out5);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
-    Store_field(ret, 0, Val_PangoRectangle(&out4));
-    Store_field(ret, 1, Val_PangoRectangle(&out5));
+    Store_field(ret, 0, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out4, sizeof(PangoRectangle))));
+    Store_field(ret, 1, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out5, sizeof(PangoRectangle))));
     CAMLreturn(ret);
 }
 
@@ -145,8 +145,8 @@ PangoRectangle out3;
 pango_glyph_string_extents(PangoGlyphString_val(self), PangoFont_val(arg1), &out2, &out3);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
-    Store_field(ret, 0, Val_PangoRectangle(&out2));
-    Store_field(ret, 1, Val_PangoRectangle(&out3));
+    Store_field(ret, 0, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out2, sizeof(PangoRectangle))));
+    Store_field(ret, 1, Val_PangoRectangle((PangoRectangle*)g_memdup2(&out3, sizeof(PangoRectangle))));
     CAMLreturn(ret);
 }
 

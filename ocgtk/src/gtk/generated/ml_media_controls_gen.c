@@ -39,6 +39,6 @@ CAMLexport CAMLprim value ml_gtk_media_controls_get_media_stream(value self)
 CAMLparam1(self);
 
 GtkMediaStream* result = gtk_media_controls_get_media_stream(GtkMediaControls_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkMediaStream));
 }

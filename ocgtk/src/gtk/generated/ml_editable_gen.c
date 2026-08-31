@@ -166,7 +166,7 @@ CAMLexport CAMLprim value ml_gtk_editable_get_delegate(value self)
 CAMLparam1(self);
 
 GtkEditable* result = gtk_editable_get_delegate(GtkEditable_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkEditable));
 }
 
@@ -175,7 +175,7 @@ CAMLexport CAMLprim value ml_gtk_editable_get_chars(value self, value arg1, valu
 CAMLparam3(self, arg1, arg2);
 
 char* result = gtk_editable_get_chars(GtkEditable_val(self), Int_val(arg1), Int_val(arg2));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_editable_get_alignment(value self)

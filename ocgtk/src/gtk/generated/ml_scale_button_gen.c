@@ -105,7 +105,7 @@ CAMLexport CAMLprim value ml_gtk_scale_button_get_popup(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_scale_button_get_popup(GtkScaleButton_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkWidget(result));
 }
 
@@ -114,7 +114,7 @@ CAMLexport CAMLprim value ml_gtk_scale_button_get_plus_button(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_scale_button_get_plus_button(GtkScaleButton_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkButton(result));
 }
 
@@ -123,7 +123,7 @@ CAMLexport CAMLprim value ml_gtk_scale_button_get_minus_button(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_scale_button_get_minus_button(GtkScaleButton_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkButton(result));
 }
 
@@ -153,7 +153,7 @@ CAMLexport CAMLprim value ml_gtk_scale_button_get_adjustment(value self)
 CAMLparam1(self);
 
 GtkAdjustment* result = gtk_scale_button_get_adjustment(GtkScaleButton_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkAdjustment(result));
 }
 

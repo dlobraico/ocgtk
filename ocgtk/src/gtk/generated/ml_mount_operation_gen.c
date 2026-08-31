@@ -54,7 +54,7 @@ CAMLexport CAMLprim value ml_gtk_mount_operation_get_parent(value self)
 CAMLparam1(self);
 
 GtkWindow* result = gtk_mount_operation_get_parent(GtkMountOperation_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWindow));
 }
 
@@ -63,6 +63,6 @@ CAMLexport CAMLprim value ml_gtk_mount_operation_get_display(value self)
 CAMLparam1(self);
 
 GdkDisplay* result = gtk_mount_operation_get_display(GtkMountOperation_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkDisplay(result));
 }

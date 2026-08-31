@@ -208,7 +208,7 @@ CAMLexport CAMLprim value ml_gtk_tree_view_column_get_widget(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_tree_view_column_get_widget(GtkTreeViewColumn_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -225,7 +225,7 @@ CAMLexport CAMLprim value ml_gtk_tree_view_column_get_tree_view(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_tree_view_column_get_tree_view(GtkTreeViewColumn_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -338,7 +338,7 @@ CAMLexport CAMLprim value ml_gtk_tree_view_column_get_button(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_tree_view_column_get_button(GtkTreeViewColumn_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkWidget(result));
 }
 

@@ -37,7 +37,7 @@ CAMLparam2(self, arg1);
 GdkRectangle out2;
 
 gdk_rectangle_union(GdkRectangle_val(self), GdkRectangle_val(arg1), &out2);
-CAMLreturn(Val_GdkRectangle(&out2));
+CAMLreturn(Val_GdkRectangle(g_boxed_copy(gdk_rectangle_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_gdk_rectangle_intersect(value self, value arg1)
@@ -49,7 +49,7 @@ gboolean result = gdk_rectangle_intersect(GdkRectangle_val(self), GdkRectangle_v
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_GdkRectangle(&out2));
+    Store_field(ret, 1, Val_GdkRectangle(g_boxed_copy(gdk_rectangle_get_type(), &out2)));
     CAMLreturn(ret);
 }
 

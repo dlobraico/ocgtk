@@ -21,7 +21,7 @@ CAMLexport CAMLprim value ml_gtk_property_expression_new(value arg1, value arg2,
 {
 CAMLparam3(arg1, arg2, arg3);
 
-GtkPropertyExpression *obj = gtk_property_expression_new(GType_val(arg1), Option_val(arg2, GtkExpression_val, NULL), String_val(arg3));
+GtkPropertyExpression *obj = gtk_property_expression_new(GType_val(arg1), (Option_val(arg2, GtkExpression_val, NULL) ? gtk_expression_ref((GtkExpression*)Option_val(arg2, GtkExpression_val, NULL)) : NULL), String_val(arg3));
 
 CAMLreturn(Val_GtkPropertyExpression(obj));
 }
@@ -30,6 +30,6 @@ CAMLexport CAMLprim value ml_gtk_property_expression_get_expression(value self)
 CAMLparam1(self);
 
 GtkExpression* result = gtk_property_expression_get_expression(GtkPropertyExpression_val(self));
-if (result) g_object_ref_sink(result);
+if (result) gtk_expression_ref((GtkExpression*)result);
 CAMLreturn(Val_option(result, Val_GtkExpression));
 }

@@ -78,6 +78,6 @@ CAMLexport CAMLprim value ml_gtk_viewport_get_child(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_viewport_get_child(GtkViewport_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }

@@ -85,7 +85,7 @@ CAMLparam3(self, arg1, arg2);
 
 char* result = g_app_launch_context_get_startup_notify_id(GAppLaunchContext_val(self), Option_val(arg1, GAppInfo_val, NULL), arg2_list);
     g_list_free(arg2_list);
-CAMLreturn(Val_option_string(result));
+CAMLreturn(copy_string_g_free_option(result));
 }
 
 #if GLIB_CHECK_VERSION(2,32,0)
@@ -128,5 +128,5 @@ CAMLparam3(self, arg1, arg2);
 
 char* result = g_app_launch_context_get_display(GAppLaunchContext_val(self), GAppInfo_val(arg1), arg2_list);
     g_list_free(arg2_list);
-CAMLreturn(Val_option_string(result));
+CAMLreturn(copy_string_g_free_option(result));
 }

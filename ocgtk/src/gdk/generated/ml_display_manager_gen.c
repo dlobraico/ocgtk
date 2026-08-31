@@ -29,7 +29,7 @@ CAMLexport CAMLprim value ml_gdk_display_manager_open_display(value self, value 
 CAMLparam2(self, arg1);
 
 GdkDisplay* result = gdk_display_manager_open_display(GdkDisplayManager_val(self), String_option_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkDisplay));
 }
 
@@ -49,6 +49,6 @@ CAMLexport CAMLprim value ml_gdk_display_manager_get_default_display(value self)
 CAMLparam1(self);
 
 GdkDisplay* result = gdk_display_manager_get_default_display(GdkDisplayManager_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkDisplay));
 }

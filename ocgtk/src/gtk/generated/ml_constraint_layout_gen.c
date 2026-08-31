@@ -69,7 +69,7 @@ CAMLexport CAMLprim value ml_gtk_constraint_layout_add_guide(value self, value a
 {
 CAMLparam2(self, arg1);
 
-gtk_constraint_layout_add_guide(GtkConstraintLayout_val(self), GtkConstraintGuide_val(arg1));
+gtk_constraint_layout_add_guide(GtkConstraintLayout_val(self), g_object_ref(GtkConstraintGuide_val(arg1)));
 CAMLreturn(Val_unit);
 }
 
@@ -77,6 +77,6 @@ CAMLexport CAMLprim value ml_gtk_constraint_layout_add_constraint(value self, va
 {
 CAMLparam2(self, arg1);
 
-gtk_constraint_layout_add_constraint(GtkConstraintLayout_val(self), GtkConstraint_val(arg1));
+gtk_constraint_layout_add_constraint(GtkConstraintLayout_val(self), g_object_ref(GtkConstraint_val(arg1)));
 CAMLreturn(Val_unit);
 }

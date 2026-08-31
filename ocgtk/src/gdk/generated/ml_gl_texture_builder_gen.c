@@ -125,7 +125,7 @@ CAMLexport CAMLprim value ml_gdk_gl_texture_builder_get_update_texture(value sel
 CAMLparam1(self);
 
 GdkTexture* result = gdk_gl_texture_builder_get_update_texture(GdkGLTextureBuilder_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkTexture));
 }
 
@@ -175,7 +175,7 @@ CAMLexport CAMLprim value ml_gdk_gl_texture_builder_get_context(value self)
 CAMLparam1(self);
 
 GdkGLContext* result = gdk_gl_texture_builder_get_context(GdkGLTextureBuilder_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkGLContext));
 }
 

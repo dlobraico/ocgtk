@@ -162,7 +162,7 @@ CAMLexport CAMLprim value ml_gtk_picture_get_paintable(value self)
 CAMLparam1(self);
 
 GdkPaintable* result = gtk_picture_get_paintable(GtkPicture_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkPaintable));
 }
 
@@ -179,7 +179,7 @@ CAMLexport CAMLprim value ml_gtk_picture_get_file(value self)
 CAMLparam1(self);
 
 GFile* result = gtk_picture_get_file(GtkPicture_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GFile));
 }
 

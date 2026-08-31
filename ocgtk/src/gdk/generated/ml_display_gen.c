@@ -221,7 +221,7 @@ CAMLexport CAMLprim value ml_gdk_display_get_primary_clipboard(value self)
 CAMLparam1(self);
 
 GdkClipboard* result = gdk_display_get_primary_clipboard(GdkDisplay_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkClipboard(result));
 }
 
@@ -238,7 +238,7 @@ CAMLexport CAMLprim value ml_gdk_display_get_monitors(value self)
 CAMLparam1(self);
 
 GListModel* result = gdk_display_get_monitors(GdkDisplay_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GListModel(result));
 }
 
@@ -247,7 +247,7 @@ CAMLexport CAMLprim value ml_gdk_display_get_monitor_at_surface(value self, valu
 CAMLparam2(self, arg1);
 
 GdkMonitor* result = gdk_display_get_monitor_at_surface(GdkDisplay_val(self), GdkSurface_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkMonitor));
 }
 
@@ -278,7 +278,7 @@ CAMLexport CAMLprim value ml_gdk_display_get_default_seat(value self)
 CAMLparam1(self);
 
 GdkSeat* result = gdk_display_get_default_seat(GdkDisplay_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkSeat));
 }
 
@@ -287,7 +287,7 @@ CAMLexport CAMLprim value ml_gdk_display_get_clipboard(value self)
 CAMLparam1(self);
 
 GdkClipboard* result = gdk_display_get_clipboard(GdkDisplay_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkClipboard(result));
 }
 

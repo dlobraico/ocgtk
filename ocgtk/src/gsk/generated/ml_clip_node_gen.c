@@ -38,6 +38,6 @@ CAMLexport CAMLprim value ml_gsk_clip_node_get_child(value self)
 CAMLparam1(self);
 
 GskRenderNode* result = gsk_clip_node_get_child(GskClipNode_val(self));
-if (result) g_object_ref_sink(result);
+if (result) gsk_render_node_ref((GskRenderNode*)result);
 CAMLreturn(Val_GskRenderNode(result));
 }

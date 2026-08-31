@@ -61,6 +61,7 @@ CAMLexport CAMLprim value ml_gsk_gl_shader_get_source(value self)
 CAMLparam1(self);
 
 GBytes* result = gsk_gl_shader_get_source(GskGLShader_val(self));
+if (result) result = g_boxed_copy(g_bytes_get_type(), result);
 CAMLreturn(Val_GBytes(result));
 }
 

@@ -199,7 +199,7 @@ CAMLexport CAMLprim value ml_g_dbus_message_print(value self, value arg1)
 CAMLparam2(self, arg1);
 
 gchar* result = g_dbus_message_print(GDBusMessage_val(self), Int_val(arg1));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_g_dbus_message_new_method_reply(value self)
@@ -233,7 +233,7 @@ CAMLexport CAMLprim value ml_g_dbus_message_get_unix_fd_list(value self)
 CAMLparam1(self);
 
 GUnixFDList* result = g_dbus_message_get_unix_fd_list(GDBusMessage_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GUnixFDList));
 }
 

@@ -21,7 +21,7 @@ CAMLexport CAMLprim value ml_gtk_filter_list_model_new(value arg1, value arg2)
 {
 CAMLparam2(arg1, arg2);
 
-GtkFilterListModel *obj = gtk_filter_list_model_new(Option_val(arg1, GListModel_val, NULL), Option_val(arg2, GtkFilter_val, NULL));
+GtkFilterListModel *obj = gtk_filter_list_model_new((Option_val(arg1, GListModel_val, NULL) ? g_object_ref(Option_val(arg1, GListModel_val, NULL)) : NULL), (Option_val(arg2, GtkFilter_val, NULL) ? g_object_ref(Option_val(arg2, GtkFilter_val, NULL)) : NULL));
 
 CAMLreturn(Val_GtkFilterListModel(obj));
 }
@@ -105,7 +105,7 @@ CAMLexport CAMLprim value ml_gtk_filter_list_model_get_model(value self)
 CAMLparam1(self);
 
 GListModel* result = gtk_filter_list_model_get_model(GtkFilterListModel_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GListModel));
 }
 
@@ -122,7 +122,7 @@ CAMLexport CAMLprim value ml_gtk_filter_list_model_get_filter(value self)
 CAMLparam1(self);
 
 GtkFilter* result = gtk_filter_list_model_get_filter(GtkFilterListModel_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkFilter));
 }
 

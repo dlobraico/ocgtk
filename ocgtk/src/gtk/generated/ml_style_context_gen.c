@@ -22,7 +22,7 @@ CAMLexport CAMLprim value ml_gtk_style_context_to_string(value self, value arg1)
 CAMLparam2(self, arg1);
 
 char* result = gtk_style_context_to_string(GtkStyleContext_val(self), GtkStyleContextPrintFlags_val(arg1));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_style_context_set_state(value self, value arg1)
@@ -141,7 +141,7 @@ CAMLexport CAMLprim value ml_gtk_style_context_get_display(value self)
 CAMLparam1(self);
 
 GdkDisplay* result = gtk_style_context_get_display(GtkStyleContext_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkDisplay(result));
 }
 

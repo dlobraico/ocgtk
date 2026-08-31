@@ -21,7 +21,7 @@ CAMLexport CAMLprim value ml_gtk_column_view_column_new(value arg1, value arg2)
 {
 CAMLparam2(arg1, arg2);
 
-GtkColumnViewColumn *obj = gtk_column_view_column_new(String_option_val(arg1), Option_val(arg2, GtkListItemFactory_val, NULL));
+GtkColumnViewColumn *obj = gtk_column_view_column_new(String_option_val(arg1), (Option_val(arg2, GtkListItemFactory_val, NULL) ? g_object_ref(Option_val(arg2, GtkListItemFactory_val, NULL)) : NULL));
 
 CAMLreturn(Val_GtkColumnViewColumn(obj));
 }
@@ -132,7 +132,7 @@ CAMLexport CAMLprim value ml_gtk_column_view_column_get_sorter(value self)
 CAMLparam1(self);
 
 GtkSorter* result = gtk_column_view_column_get_sorter(GtkColumnViewColumn_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkSorter));
 }
 
@@ -170,7 +170,7 @@ CAMLexport CAMLprim value ml_gtk_column_view_column_get_header_menu(value self)
 CAMLparam1(self);
 
 GMenuModel* result = gtk_column_view_column_get_header_menu(GtkColumnViewColumn_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GMenuModel));
 }
 
@@ -187,7 +187,7 @@ CAMLexport CAMLprim value ml_gtk_column_view_column_get_factory(value self)
 CAMLparam1(self);
 
 GtkListItemFactory* result = gtk_column_view_column_get_factory(GtkColumnViewColumn_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkListItemFactory));
 }
 
@@ -204,6 +204,6 @@ CAMLexport CAMLprim value ml_gtk_column_view_column_get_column_view(value self)
 CAMLparam1(self);
 
 GtkColumnView* result = gtk_column_view_column_get_column_view(GtkColumnViewColumn_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkColumnView));
 }

@@ -38,7 +38,7 @@ CAMLexport CAMLprim value ml_gtk_at_context_get_accessible(value self)
 CAMLparam1(self);
 
 GtkAccessible* result = gtk_at_context_get_accessible(GtkATContext_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkAccessible(result));
 }
 

@@ -39,7 +39,7 @@ CAMLexport CAMLprim value ml_g_simple_action_group_lookup(value self, value arg1
 CAMLparam2(self, arg1);
 
 GAction* result = g_simple_action_group_lookup(GSimpleActionGroup_val(self), String_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GAction(result));
 }
 

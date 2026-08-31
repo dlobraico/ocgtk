@@ -223,7 +223,7 @@ CAMLparam2(self, arg1);
 graphene_point3d_t out2;
 
 graphene_ray_get_position_at(graphene_ray_t_val(self), Double_val(arg1), &out2);
-CAMLreturn(Val_graphene_point3d_t(&out2));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_graphene_ray_get_origin(value self)
@@ -232,7 +232,7 @@ CAMLparam1(self);
 graphene_point3d_t out1;
 
 graphene_ray_get_origin(graphene_ray_t_val(self), &out1);
-CAMLreturn(Val_graphene_point3d_t(&out1));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_ray_get_distance_to_point(value self, value arg1)
@@ -257,7 +257,7 @@ CAMLparam1(self);
 graphene_vec3_t out1;
 
 graphene_ray_get_direction(graphene_ray_t_val(self), &out1);
-CAMLreturn(Val_graphene_vec3_t(&out1));
+CAMLreturn(Val_graphene_vec3_t(g_boxed_copy(graphene_vec3_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_ray_get_closest_point_to_point(value self, value arg1)
@@ -266,7 +266,7 @@ CAMLparam2(self, arg1);
 graphene_point3d_t out2;
 
 graphene_ray_get_closest_point_to_point(graphene_ray_t_val(self), graphene_point3d_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_point3d_t(&out2));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_graphene_ray_equal(value self, value arg1)

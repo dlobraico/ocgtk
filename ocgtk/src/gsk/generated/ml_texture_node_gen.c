@@ -29,6 +29,6 @@ CAMLexport CAMLprim value ml_gsk_texture_node_get_texture(value self)
 CAMLparam1(self);
 
 GdkTexture* result = gsk_texture_node_get_texture(GskTextureNode_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkTexture(result));
 }

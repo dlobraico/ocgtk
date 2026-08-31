@@ -29,6 +29,6 @@ CAMLexport CAMLprim value ml_g_file_icon_get_file(value self)
 CAMLparam1(self);
 
 GFile* result = g_file_icon_get_file(GFileIcon_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GFile(result));
 }

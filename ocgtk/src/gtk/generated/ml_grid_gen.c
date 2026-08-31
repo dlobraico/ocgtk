@@ -185,7 +185,7 @@ CAMLexport CAMLprim value ml_gtk_grid_get_child_at(value self, value arg1, value
 CAMLparam3(self, arg1, arg2);
 
 GtkWidget* result = gtk_grid_get_child_at(GtkGrid_val(self), Int_val(arg1), Int_val(arg2));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 

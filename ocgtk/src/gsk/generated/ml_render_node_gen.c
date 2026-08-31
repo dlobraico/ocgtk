@@ -60,7 +60,7 @@ gboolean result = gsk_render_node_get_opaque_rect(GskRenderNode_val(self), &out1
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_graphene_rect_t(&out1));
+    Store_field(ret, 1, Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out1)));
     CAMLreturn(ret);
 }
 
@@ -89,7 +89,7 @@ CAMLparam1(self);
 graphene_rect_t out1;
 
 gsk_render_node_get_bounds(GskRenderNode_val(self), &out1);
-CAMLreturn(Val_graphene_rect_t(&out1));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_gsk_render_node_draw(value self, value arg1)

@@ -49,7 +49,7 @@ CAMLparam1(self);
 graphene_vec4_t out1;
 
 graphene_quaternion_to_vec4(graphene_quaternion_t_val(self), &out1);
-CAMLreturn(Val_graphene_vec4_t(&out1));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out1)));
 }
 
 #if GRAPHENE_VERSION >= GRAPHENE_ENCODE_VERSION(1,2,0)
@@ -87,7 +87,7 @@ CAMLparam1(self);
 graphene_matrix_t out1;
 
 graphene_quaternion_to_matrix(graphene_quaternion_t_val(self), &out1);
-CAMLreturn(Val_graphene_matrix_t(&out1));
+CAMLreturn(Val_graphene_matrix_t(g_boxed_copy(graphene_matrix_get_type(), &out1)));
 }
 
 #if GRAPHENE_VERSION >= GRAPHENE_ENCODE_VERSION(1,2,0)
@@ -129,7 +129,7 @@ graphene_quaternion_to_angle_vec3(graphene_quaternion_t_val(self), &out1, &out2)
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, caml_copy_double(out1));
-    Store_field(ret, 1, Val_graphene_vec3_t(&out2));
+    Store_field(ret, 1, Val_graphene_vec3_t(g_boxed_copy(graphene_vec3_get_type(), &out2)));
     CAMLreturn(ret);
 }
 
@@ -139,7 +139,7 @@ CAMLparam3(self, arg1, arg2);
 graphene_quaternion_t out3;
 
 graphene_quaternion_slerp(graphene_quaternion_t_val(self), graphene_quaternion_t_val(arg1), Double_val(arg2), &out3);
-CAMLreturn(Val_graphene_quaternion_t(&out3));
+CAMLreturn(Val_graphene_quaternion_t(g_boxed_copy(graphene_quaternion_get_type(), &out3)));
 }
 
 #if GRAPHENE_VERSION >= GRAPHENE_ENCODE_VERSION(1,10,0)
@@ -150,7 +150,7 @@ CAMLparam2(self, arg1);
 graphene_quaternion_t out2;
 
 graphene_quaternion_scale(graphene_quaternion_t_val(self), Double_val(arg1), &out2);
-CAMLreturn(Val_graphene_quaternion_t(&out2));
+CAMLreturn(Val_graphene_quaternion_t(g_boxed_copy(graphene_quaternion_get_type(), &out2)));
 }
 
 #else
@@ -171,7 +171,7 @@ CAMLparam1(self);
 graphene_quaternion_t out1;
 
 graphene_quaternion_normalize(graphene_quaternion_t_val(self), &out1);
-CAMLreturn(Val_graphene_quaternion_t(&out1));
+CAMLreturn(Val_graphene_quaternion_t(g_boxed_copy(graphene_quaternion_get_type(), &out1)));
 }
 
 #if GRAPHENE_VERSION >= GRAPHENE_ENCODE_VERSION(1,10,0)
@@ -182,7 +182,7 @@ CAMLparam2(self, arg1);
 graphene_quaternion_t out2;
 
 graphene_quaternion_multiply(graphene_quaternion_t_val(self), graphene_quaternion_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_quaternion_t(&out2));
+CAMLreturn(Val_graphene_quaternion_t(g_boxed_copy(graphene_quaternion_get_type(), &out2)));
 }
 
 #else
@@ -203,7 +203,7 @@ CAMLparam1(self);
 graphene_quaternion_t out1;
 
 graphene_quaternion_invert(graphene_quaternion_t_val(self), &out1);
-CAMLreturn(Val_graphene_quaternion_t(&out1));
+CAMLreturn(Val_graphene_quaternion_t(g_boxed_copy(graphene_quaternion_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_quaternion_init_identity(value self)
@@ -325,7 +325,7 @@ CAMLparam2(self, arg1);
 graphene_quaternion_t out2;
 
 graphene_quaternion_add(graphene_quaternion_t_val(self), graphene_quaternion_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_quaternion_t(&out2));
+CAMLreturn(Val_graphene_quaternion_t(g_boxed_copy(graphene_quaternion_get_type(), &out2)));
 }
 
 #else

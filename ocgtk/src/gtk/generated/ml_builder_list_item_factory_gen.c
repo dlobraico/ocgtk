@@ -38,7 +38,7 @@ CAMLexport CAMLprim value ml_gtk_builder_list_item_factory_get_scope(value self)
 CAMLparam1(self);
 
 GtkBuilderScope* result = gtk_builder_list_item_factory_get_scope(GtkBuilderListItemFactory_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkBuilderScope));
 }
 
@@ -55,5 +55,6 @@ CAMLexport CAMLprim value ml_gtk_builder_list_item_factory_get_bytes(value self)
 CAMLparam1(self);
 
 GBytes* result = gtk_builder_list_item_factory_get_bytes(GtkBuilderListItemFactory_val(self));
+if (result) result = g_boxed_copy(g_bytes_get_type(), result);
 CAMLreturn(Val_GBytes(result));
 }

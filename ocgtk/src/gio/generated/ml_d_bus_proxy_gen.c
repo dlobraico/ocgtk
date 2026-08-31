@@ -103,7 +103,7 @@ CAMLexport CAMLprim value ml_g_dbus_proxy_get_name_owner(value self)
 CAMLparam1(self);
 
 gchar* result = g_dbus_proxy_get_name_owner(GDBusProxy_val(self));
-CAMLreturn(Val_option_string(result));
+CAMLreturn(copy_string_g_free_option(result));
 }
 
 CAMLexport CAMLprim value ml_g_dbus_proxy_get_name(value self)
@@ -152,7 +152,7 @@ CAMLexport CAMLprim value ml_g_dbus_proxy_get_connection(value self)
 CAMLparam1(self);
 
 GDBusConnection* result = g_dbus_proxy_get_connection(GDBusProxy_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GDBusConnection(result));
 }
 

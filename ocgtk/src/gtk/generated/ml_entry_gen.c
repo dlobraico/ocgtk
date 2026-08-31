@@ -406,7 +406,7 @@ CAMLexport CAMLprim value ml_gtk_entry_get_icon_tooltip_text(value self, value a
 CAMLparam2(self, arg1);
 
 char* result = gtk_entry_get_icon_tooltip_text(GtkEntry_val(self), GtkEntryIconPosition_val(arg1));
-CAMLreturn(Val_option_string(result));
+CAMLreturn(copy_string_g_free_option(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_entry_get_icon_tooltip_markup(value self, value arg1)
@@ -414,7 +414,7 @@ CAMLexport CAMLprim value ml_gtk_entry_get_icon_tooltip_markup(value self, value
 CAMLparam2(self, arg1);
 
 char* result = gtk_entry_get_icon_tooltip_markup(GtkEntry_val(self), GtkEntryIconPosition_val(arg1));
-CAMLreturn(Val_option_string(result));
+CAMLreturn(copy_string_g_free_option(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_entry_get_icon_storage_type(value self, value arg1)
@@ -438,7 +438,7 @@ CAMLexport CAMLprim value ml_gtk_entry_get_icon_paintable(value self, value arg1
 CAMLparam2(self, arg1);
 
 GdkPaintable* result = gtk_entry_get_icon_paintable(GtkEntry_val(self), GtkEntryIconPosition_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkPaintable));
 }
 
@@ -455,7 +455,7 @@ CAMLexport CAMLprim value ml_gtk_entry_get_icon_gicon(value self, value arg1)
 CAMLparam2(self, arg1);
 
 GIcon* result = gtk_entry_get_icon_gicon(GtkEntry_val(self), GtkEntryIconPosition_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GIcon));
 }
 
@@ -473,7 +473,7 @@ CAMLparam2(self, arg1);
 GdkRectangle out2;
 
 gtk_entry_get_icon_area(GtkEntry_val(self), GtkEntryIconPosition_val(arg1), &out2);
-CAMLreturn(Val_GdkRectangle(&out2));
+CAMLreturn(Val_GdkRectangle(g_boxed_copy(gdk_rectangle_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_gtk_entry_get_icon_activatable(value self, value arg1)
@@ -497,7 +497,7 @@ CAMLexport CAMLprim value ml_gtk_entry_get_extra_menu(value self)
 CAMLparam1(self);
 
 GMenuModel* result = gtk_entry_get_extra_menu(GtkEntry_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GMenuModel));
 }
 
@@ -514,7 +514,7 @@ CAMLexport CAMLprim value ml_gtk_entry_get_completion(value self)
 CAMLparam1(self);
 
 GtkEntryCompletion* result = gtk_entry_get_completion(GtkEntry_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkEntryCompletion));
 }
 
@@ -523,7 +523,7 @@ CAMLexport CAMLprim value ml_gtk_entry_get_buffer(value self)
 CAMLparam1(self);
 
 GtkEntryBuffer* result = gtk_entry_get_buffer(GtkEntry_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkEntryBuffer(result));
 }
 

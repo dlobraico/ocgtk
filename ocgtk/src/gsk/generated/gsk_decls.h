@@ -18,23 +18,23 @@
 
 /* Class-specific conversion macros (shared) */
 #ifndef Val_GskBlendNode
-#define GskBlendNode_val(val) ((GskBlendNode*)ml_gobject_ext_of_val(val))
-#define Val_GskBlendNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskBlendNode_val(val) ((GskBlendNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskBlendNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskBlendNode */
 
 #ifndef Val_GskBlurNode
-#define GskBlurNode_val(val) ((GskBlurNode*)ml_gobject_ext_of_val(val))
-#define Val_GskBlurNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskBlurNode_val(val) ((GskBlurNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskBlurNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskBlurNode */
 
 #ifndef Val_GskBorderNode
-#define GskBorderNode_val(val) ((GskBorderNode*)ml_gobject_ext_of_val(val))
-#define Val_GskBorderNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskBorderNode_val(val) ((GskBorderNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskBorderNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskBorderNode */
 
 #ifndef Val_GskCairoNode
-#define GskCairoNode_val(val) ((GskCairoNode*)ml_gobject_ext_of_val(val))
-#define Val_GskCairoNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskCairoNode_val(val) ((GskCairoNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskCairoNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskCairoNode */
 
 #ifndef Val_GskCairoRenderer
@@ -43,51 +43,51 @@
 #endif /* Val_GskCairoRenderer */
 
 #ifndef Val_GskClipNode
-#define GskClipNode_val(val) ((GskClipNode*)ml_gobject_ext_of_val(val))
-#define Val_GskClipNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskClipNode_val(val) ((GskClipNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskClipNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskClipNode */
 
 #ifndef Val_GskColorMatrixNode
-#define GskColorMatrixNode_val(val) ((GskColorMatrixNode*)ml_gobject_ext_of_val(val))
-#define Val_GskColorMatrixNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskColorMatrixNode_val(val) ((GskColorMatrixNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskColorMatrixNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskColorMatrixNode */
 
 #ifndef Val_GskColorNode
-#define GskColorNode_val(val) ((GskColorNode*)ml_gobject_ext_of_val(val))
-#define Val_GskColorNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskColorNode_val(val) ((GskColorNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskColorNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskColorNode */
 
 #if GTK_CHECK_VERSION(4,20,0)
 #ifndef Val_GskComponentTransferNode
-#define GskComponentTransferNode_val(val) ((GskComponentTransferNode*)ml_gobject_ext_of_val(val))
-#define Val_GskComponentTransferNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskComponentTransferNode_val(val) ((GskComponentTransferNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskComponentTransferNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskComponentTransferNode */
 
 #endif
 #ifndef Val_GskConicGradientNode
-#define GskConicGradientNode_val(val) ((GskConicGradientNode*)ml_gobject_ext_of_val(val))
-#define Val_GskConicGradientNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskConicGradientNode_val(val) ((GskConicGradientNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskConicGradientNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskConicGradientNode */
 
 #ifndef Val_GskContainerNode
-#define GskContainerNode_val(val) ((GskContainerNode*)ml_gobject_ext_of_val(val))
-#define Val_GskContainerNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskContainerNode_val(val) ((GskContainerNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskContainerNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskContainerNode */
 
 #ifndef Val_GskCrossFadeNode
-#define GskCrossFadeNode_val(val) ((GskCrossFadeNode*)ml_gobject_ext_of_val(val))
-#define Val_GskCrossFadeNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskCrossFadeNode_val(val) ((GskCrossFadeNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskCrossFadeNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskCrossFadeNode */
 
 #ifndef Val_GskDebugNode
-#define GskDebugNode_val(val) ((GskDebugNode*)ml_gobject_ext_of_val(val))
-#define Val_GskDebugNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskDebugNode_val(val) ((GskDebugNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskDebugNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskDebugNode */
 
 #if GTK_CHECK_VERSION(4,14,0)
 #ifndef Val_GskFillNode
-#define GskFillNode_val(val) ((GskFillNode*)ml_gobject_ext_of_val(val))
-#define Val_GskFillNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskFillNode_val(val) ((GskFillNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskFillNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskFillNode */
 
 #endif
@@ -97,45 +97,45 @@
 #endif /* Val_GskGLShader */
 
 #ifndef Val_GskGLShaderNode
-#define GskGLShaderNode_val(val) ((GskGLShaderNode*)ml_gobject_ext_of_val(val))
-#define Val_GskGLShaderNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskGLShaderNode_val(val) ((GskGLShaderNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskGLShaderNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskGLShaderNode */
 
 #ifndef Val_GskInsetShadowNode
-#define GskInsetShadowNode_val(val) ((GskInsetShadowNode*)ml_gobject_ext_of_val(val))
-#define Val_GskInsetShadowNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskInsetShadowNode_val(val) ((GskInsetShadowNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskInsetShadowNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskInsetShadowNode */
 
 #ifndef Val_GskLinearGradientNode
-#define GskLinearGradientNode_val(val) ((GskLinearGradientNode*)ml_gobject_ext_of_val(val))
-#define Val_GskLinearGradientNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskLinearGradientNode_val(val) ((GskLinearGradientNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskLinearGradientNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskLinearGradientNode */
 
 #if GTK_CHECK_VERSION(4,10,0)
 #ifndef Val_GskMaskNode
-#define GskMaskNode_val(val) ((GskMaskNode*)ml_gobject_ext_of_val(val))
-#define Val_GskMaskNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskMaskNode_val(val) ((GskMaskNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskMaskNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskMaskNode */
 
 #endif
 #ifndef Val_GskOpacityNode
-#define GskOpacityNode_val(val) ((GskOpacityNode*)ml_gobject_ext_of_val(val))
-#define Val_GskOpacityNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskOpacityNode_val(val) ((GskOpacityNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskOpacityNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskOpacityNode */
 
 #ifndef Val_GskOutsetShadowNode
-#define GskOutsetShadowNode_val(val) ((GskOutsetShadowNode*)ml_gobject_ext_of_val(val))
-#define Val_GskOutsetShadowNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskOutsetShadowNode_val(val) ((GskOutsetShadowNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskOutsetShadowNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskOutsetShadowNode */
 
 #ifndef Val_GskRadialGradientNode
-#define GskRadialGradientNode_val(val) ((GskRadialGradientNode*)ml_gobject_ext_of_val(val))
-#define Val_GskRadialGradientNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskRadialGradientNode_val(val) ((GskRadialGradientNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskRadialGradientNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskRadialGradientNode */
 
 #ifndef Val_GskRenderNode
-#define GskRenderNode_val(val) ((GskRenderNode*)ml_gobject_ext_of_val(val))
-#define Val_GskRenderNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskRenderNode_val(val) ((GskRenderNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskRenderNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskRenderNode */
 
 #ifndef Val_GskRenderer
@@ -144,64 +144,64 @@
 #endif /* Val_GskRenderer */
 
 #ifndef Val_GskRepeatNode
-#define GskRepeatNode_val(val) ((GskRepeatNode*)ml_gobject_ext_of_val(val))
-#define Val_GskRepeatNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskRepeatNode_val(val) ((GskRepeatNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskRepeatNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskRepeatNode */
 
 #ifndef Val_GskRepeatingLinearGradientNode
-#define GskRepeatingLinearGradientNode_val(val) ((GskRepeatingLinearGradientNode*)ml_gobject_ext_of_val(val))
-#define Val_GskRepeatingLinearGradientNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskRepeatingLinearGradientNode_val(val) ((GskRepeatingLinearGradientNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskRepeatingLinearGradientNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskRepeatingLinearGradientNode */
 
 #ifndef Val_GskRepeatingRadialGradientNode
-#define GskRepeatingRadialGradientNode_val(val) ((GskRepeatingRadialGradientNode*)ml_gobject_ext_of_val(val))
-#define Val_GskRepeatingRadialGradientNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskRepeatingRadialGradientNode_val(val) ((GskRepeatingRadialGradientNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskRepeatingRadialGradientNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskRepeatingRadialGradientNode */
 
 #ifndef Val_GskRoundedClipNode
-#define GskRoundedClipNode_val(val) ((GskRoundedClipNode*)ml_gobject_ext_of_val(val))
-#define Val_GskRoundedClipNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskRoundedClipNode_val(val) ((GskRoundedClipNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskRoundedClipNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskRoundedClipNode */
 
 #ifndef Val_GskShadowNode
-#define GskShadowNode_val(val) ((GskShadowNode*)ml_gobject_ext_of_val(val))
-#define Val_GskShadowNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskShadowNode_val(val) ((GskShadowNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskShadowNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskShadowNode */
 
 #if GTK_CHECK_VERSION(4,14,0)
 #ifndef Val_GskStrokeNode
-#define GskStrokeNode_val(val) ((GskStrokeNode*)ml_gobject_ext_of_val(val))
-#define Val_GskStrokeNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskStrokeNode_val(val) ((GskStrokeNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskStrokeNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskStrokeNode */
 
 #endif
 #if GTK_CHECK_VERSION(4,14,0)
 #ifndef Val_GskSubsurfaceNode
-#define GskSubsurfaceNode_val(val) ((GskSubsurfaceNode*)ml_gobject_ext_of_val(val))
-#define Val_GskSubsurfaceNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskSubsurfaceNode_val(val) ((GskSubsurfaceNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskSubsurfaceNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskSubsurfaceNode */
 
 #endif
 #ifndef Val_GskTextNode
-#define GskTextNode_val(val) ((GskTextNode*)ml_gobject_ext_of_val(val))
-#define Val_GskTextNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskTextNode_val(val) ((GskTextNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskTextNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskTextNode */
 
 #ifndef Val_GskTextureNode
-#define GskTextureNode_val(val) ((GskTextureNode*)ml_gobject_ext_of_val(val))
-#define Val_GskTextureNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskTextureNode_val(val) ((GskTextureNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskTextureNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskTextureNode */
 
 #if GTK_CHECK_VERSION(4,10,0)
 #ifndef Val_GskTextureScaleNode
-#define GskTextureScaleNode_val(val) ((GskTextureScaleNode*)ml_gobject_ext_of_val(val))
-#define Val_GskTextureScaleNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskTextureScaleNode_val(val) ((GskTextureScaleNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskTextureScaleNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskTextureScaleNode */
 
 #endif
 #ifndef Val_GskTransformNode
-#define GskTransformNode_val(val) ((GskTransformNode*)ml_gobject_ext_of_val(val))
-#define Val_GskTransformNode(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GskTransformNode_val(val) ((GskTransformNode*)ml_refcounted_ext_of_val(val))
+#define Val_GskTransformNode(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gsk_render_node_unref)))
 #endif /* Val_GskTransformNode */
 
 /* Interface-specific conversion macros (shared) */

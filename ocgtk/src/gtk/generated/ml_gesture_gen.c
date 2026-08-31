@@ -129,7 +129,7 @@ CAMLexport CAMLprim value ml_gtk_gesture_get_last_event(value self, value arg1)
 CAMLparam2(self, arg1);
 
 GdkEvent* result = gtk_gesture_get_last_event(GtkGesture_val(self), Option_val(arg1, GdkEventSequence_val, NULL));
-if (result) g_object_ref_sink(result);
+if (result) gdk_event_ref((GdkEvent*)result);
 CAMLreturn(Val_option(result, Val_GdkEvent));
 }
 
@@ -149,7 +149,7 @@ CAMLexport CAMLprim value ml_gtk_gesture_get_device(value self)
 CAMLparam1(self);
 
 GdkDevice* result = gtk_gesture_get_device(GtkGesture_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkDevice));
 }
 
@@ -177,7 +177,7 @@ gboolean result = gtk_gesture_get_bounding_box(GtkGesture_val(self), &out1);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_GdkRectangle(&out1));
+    Store_field(ret, 1, Val_GdkRectangle(g_boxed_copy(gdk_rectangle_get_type(), &out1)));
     CAMLreturn(ret);
 }
 

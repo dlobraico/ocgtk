@@ -21,8 +21,8 @@
 #endif /* Val_GdkAppLaunchContext */
 
 #ifndef Val_GdkButtonEvent
-#define GdkButtonEvent_val(val) ((GdkButtonEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkButtonEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkButtonEvent_val(val) ((GdkButtonEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkButtonEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkButtonEvent */
 
 #ifndef Val_GdkCairoContext
@@ -58,8 +58,8 @@
 #endif /* Val_GdkContentSerializer */
 
 #ifndef Val_GdkCrossingEvent
-#define GdkCrossingEvent_val(val) ((GdkCrossingEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkCrossingEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkCrossingEvent_val(val) ((GdkCrossingEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkCrossingEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkCrossingEvent */
 
 #ifndef Val_GdkCursor
@@ -68,13 +68,13 @@
 #endif /* Val_GdkCursor */
 
 #ifndef Val_GdkDNDEvent
-#define GdkDNDEvent_val(val) ((GdkDNDEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkDNDEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkDNDEvent_val(val) ((GdkDNDEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkDNDEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkDNDEvent */
 
 #ifndef Val_GdkDeleteEvent
-#define GdkDeleteEvent_val(val) ((GdkDeleteEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkDeleteEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkDeleteEvent_val(val) ((GdkDeleteEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkDeleteEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkDeleteEvent */
 
 #ifndef Val_GdkDevice
@@ -127,13 +127,13 @@
 #endif /* Val_GdkDrop */
 
 #ifndef Val_GdkEvent
-#define GdkEvent_val(val) ((GdkEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkEvent_val(val) ((GdkEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkEvent */
 
 #ifndef Val_GdkFocusEvent
-#define GdkFocusEvent_val(val) ((GdkFocusEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkFocusEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkFocusEvent_val(val) ((GdkFocusEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkFocusEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkFocusEvent */
 
 #ifndef Val_GdkFrameClock
@@ -159,13 +159,13 @@
 
 #endif
 #ifndef Val_GdkGrabBrokenEvent
-#define GdkGrabBrokenEvent_val(val) ((GdkGrabBrokenEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkGrabBrokenEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkGrabBrokenEvent_val(val) ((GdkGrabBrokenEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkGrabBrokenEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkGrabBrokenEvent */
 
 #ifndef Val_GdkKeyEvent
-#define GdkKeyEvent_val(val) ((GdkKeyEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkKeyEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkKeyEvent_val(val) ((GdkKeyEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkKeyEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkKeyEvent */
 
 #ifndef Val_GdkMemoryTexture
@@ -186,23 +186,23 @@
 #endif /* Val_GdkMonitor */
 
 #ifndef Val_GdkMotionEvent
-#define GdkMotionEvent_val(val) ((GdkMotionEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkMotionEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkMotionEvent_val(val) ((GdkMotionEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkMotionEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkMotionEvent */
 
 #ifndef Val_GdkPadEvent
-#define GdkPadEvent_val(val) ((GdkPadEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkPadEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkPadEvent_val(val) ((GdkPadEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkPadEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkPadEvent */
 
 #ifndef Val_GdkProximityEvent
-#define GdkProximityEvent_val(val) ((GdkProximityEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkProximityEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkProximityEvent_val(val) ((GdkProximityEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkProximityEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkProximityEvent */
 
 #ifndef Val_GdkScrollEvent
-#define GdkScrollEvent_val(val) ((GdkScrollEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkScrollEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkScrollEvent_val(val) ((GdkScrollEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkScrollEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkScrollEvent */
 
 #ifndef Val_GdkSeat
@@ -226,13 +226,13 @@
 #endif /* Val_GdkTexture */
 
 #ifndef Val_GdkTouchEvent
-#define GdkTouchEvent_val(val) ((GdkTouchEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkTouchEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkTouchEvent_val(val) ((GdkTouchEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkTouchEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkTouchEvent */
 
 #ifndef Val_GdkTouchpadEvent
-#define GdkTouchpadEvent_val(val) ((GdkTouchpadEvent*)ml_gobject_ext_of_val(val))
-#define Val_GdkTouchpadEvent(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GdkTouchpadEvent_val(val) ((GdkTouchpadEvent*)ml_refcounted_ext_of_val(val))
+#define Val_GdkTouchpadEvent(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gdk_event_unref)))
 #endif /* Val_GdkTouchpadEvent */
 
 #ifndef Val_GdkVulkanContext

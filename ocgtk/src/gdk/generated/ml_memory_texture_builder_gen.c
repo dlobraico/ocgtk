@@ -149,7 +149,7 @@ CAMLexport CAMLprim value ml_gdk_memory_texture_builder_get_update_texture(value
 CAMLparam1(self);
 
 GdkTexture* result = gdk_memory_texture_builder_get_update_texture(GdkMemoryTextureBuilder_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkTexture));
 }
 
@@ -244,6 +244,7 @@ CAMLexport CAMLprim value ml_gdk_memory_texture_builder_get_bytes(value self)
 CAMLparam1(self);
 
 GBytes* result = gdk_memory_texture_builder_get_bytes(GdkMemoryTextureBuilder_val(self));
+if (result) result = g_boxed_copy(g_bytes_get_type(), result);
 CAMLreturn(Val_option(result, Val_GBytes));
 }
 

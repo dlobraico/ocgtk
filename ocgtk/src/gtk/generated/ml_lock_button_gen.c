@@ -39,7 +39,7 @@ CAMLexport CAMLprim value ml_gtk_lock_button_get_permission(value self)
 CAMLparam1(self);
 
 GPermission* result = gtk_lock_button_get_permission(GtkLockButton_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GPermission));
 }
 

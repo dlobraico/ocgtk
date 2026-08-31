@@ -163,7 +163,7 @@ CAMLexport CAMLprim value ml_gtk_gl_area_get_context(value self)
 CAMLparam1(self);
 
 GdkGLContext* result = gtk_gl_area_get_context(GtkGLArea_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkGLContext));
 }
 

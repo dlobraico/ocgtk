@@ -41,7 +41,7 @@ CAMLexport CAMLprim value ml_gsk_gl_shader_node_get_shader(value self)
 CAMLparam1(self);
 
 GskGLShader* result = gsk_gl_shader_node_get_shader(GskGLShaderNode_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GskGLShader(result));
 }
 
@@ -58,7 +58,7 @@ CAMLexport CAMLprim value ml_gsk_gl_shader_node_get_child(value self, value arg1
 CAMLparam2(self, arg1);
 
 GskRenderNode* result = gsk_gl_shader_node_get_child(GskGLShaderNode_val(self), Int_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) gsk_render_node_ref((GskRenderNode*)result);
 CAMLreturn(Val_GskRenderNode(result));
 }
 
@@ -67,5 +67,6 @@ CAMLexport CAMLprim value ml_gsk_gl_shader_node_get_args(value self)
 CAMLparam1(self);
 
 GBytes* result = gsk_gl_shader_node_get_args(GskGLShaderNode_val(self));
+if (result) result = g_boxed_copy(g_bytes_get_type(), result);
 CAMLreturn(Val_GBytes(result));
 }

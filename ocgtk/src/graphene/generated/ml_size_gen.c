@@ -49,7 +49,7 @@ CAMLparam2(self, arg1);
 graphene_size_t out2;
 
 graphene_size_scale(graphene_size_t_val(self), Double_val(arg1), &out2);
-CAMLreturn(Val_graphene_size_t(&out2));
+CAMLreturn(Val_graphene_size_t(g_boxed_copy(graphene_size_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_graphene_size_interpolate(value self, value arg1, value arg2)
@@ -58,7 +58,7 @@ CAMLparam3(self, arg1, arg2);
 graphene_size_t out3;
 
 graphene_size_interpolate(graphene_size_t_val(self), graphene_size_t_val(arg1), Double_val(arg2), &out3);
-CAMLreturn(Val_graphene_size_t(&out3));
+CAMLreturn(Val_graphene_size_t(g_boxed_copy(graphene_size_get_type(), &out3)));
 }
 
 CAMLexport CAMLprim value ml_graphene_size_init_from_size(value self, value arg1)

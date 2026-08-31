@@ -106,7 +106,7 @@ CAMLexport CAMLprim value ml_gdk_pixbuf_loader_get_pixbuf(value self)
 CAMLparam1(self);
 
 GdkPixbuf* result = gdk_pixbuf_loader_get_pixbuf(GdkPixbufLoader_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkPixbuf));
 }
 
@@ -137,7 +137,7 @@ CAMLexport CAMLprim value ml_gdk_pixbuf_loader_get_animation(value self)
 CAMLparam1(self);
 
 GdkPixbufAnimation* result = gdk_pixbuf_loader_get_animation(GdkPixbufLoader_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkPixbufAnimation));
 }
 

@@ -65,7 +65,7 @@ CAMLparam2(self, arg1);
 GError *error = NULL;
 
 char* result = gdk_clipboard_read_text_finish(GdkClipboard_val(self), GAsyncResult_val(arg1), &error);
-if (error == NULL) CAMLreturn(Res_Ok(Val_option_string(result))); else CAMLreturn(Res_Error(Val_GError(error)));
+if (error == NULL) CAMLreturn(Res_Ok(copy_string_g_free_option(result))); else CAMLreturn(Res_Error(Val_GError(error)));
 }
 
 CAMLexport CAMLprim value ml_gdk_clipboard_is_local(value self)
@@ -90,7 +90,7 @@ CAMLexport CAMLprim value ml_gdk_clipboard_get_display(value self)
 CAMLparam1(self);
 
 GdkDisplay* result = gdk_clipboard_get_display(GdkClipboard_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkDisplay(result));
 }
 
@@ -99,6 +99,6 @@ CAMLexport CAMLprim value ml_gdk_clipboard_get_content(value self)
 CAMLparam1(self);
 
 GdkContentProvider* result = gdk_clipboard_get_content(GdkClipboard_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkContentProvider));
 }

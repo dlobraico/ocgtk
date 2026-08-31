@@ -76,7 +76,7 @@ CAMLexport CAMLprim value ml_gtk_event_controller_get_widget(value self)
 CAMLparam1(self);
 
 GtkWidget* result = gtk_event_controller_get_widget(GtkEventController_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWidget));
 }
 
@@ -125,7 +125,7 @@ CAMLexport CAMLprim value ml_gtk_event_controller_get_current_event_device(value
 CAMLparam1(self);
 
 GdkDevice* result = gtk_event_controller_get_current_event_device(GtkEventController_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkDevice));
 }
 
@@ -134,6 +134,6 @@ CAMLexport CAMLprim value ml_gtk_event_controller_get_current_event(value self)
 CAMLparam1(self);
 
 GdkEvent* result = gtk_event_controller_get_current_event(GtkEventController_val(self));
-if (result) g_object_ref_sink(result);
+if (result) gdk_event_ref((GdkEvent*)result);
 CAMLreturn(Val_option(result, Val_GdkEvent));
 }

@@ -69,7 +69,7 @@ CAMLexport CAMLprim value ml_gtk_css_section_to_string(value self)
 CAMLparam1(self);
 
 char* result = gtk_css_section_to_string(GtkCssSection_val(self));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_css_section_ref(value self)
@@ -102,7 +102,7 @@ CAMLexport CAMLprim value ml_gtk_css_section_get_file(value self)
 CAMLparam1(self);
 
 GFile* result = gtk_css_section_get_file(GtkCssSection_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GFile));
 }
 
@@ -121,6 +121,7 @@ CAMLexport CAMLprim value ml_gtk_css_section_get_bytes(value self)
 CAMLparam1(self);
 
 GBytes* result = gtk_css_section_get_bytes(GtkCssSection_val(self));
+if (result) result = g_boxed_copy(g_bytes_get_type(), result);
 CAMLreturn(Val_option(result, Val_GBytes));
 }
 

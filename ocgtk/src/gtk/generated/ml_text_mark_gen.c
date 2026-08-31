@@ -70,6 +70,6 @@ CAMLexport CAMLprim value ml_gtk_text_mark_get_buffer(value self)
 CAMLparam1(self);
 
 GtkTextBuffer* result = gtk_text_mark_get_buffer(GtkTextMark_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkTextBuffer));
 }

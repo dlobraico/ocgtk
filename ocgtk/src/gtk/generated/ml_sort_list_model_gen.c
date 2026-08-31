@@ -21,7 +21,7 @@ CAMLexport CAMLprim value ml_gtk_sort_list_model_new(value arg1, value arg2)
 {
 CAMLparam2(arg1, arg2);
 
-GtkSortListModel *obj = gtk_sort_list_model_new(Option_val(arg1, GListModel_val, NULL), Option_val(arg2, GtkSorter_val, NULL));
+GtkSortListModel *obj = gtk_sort_list_model_new((Option_val(arg1, GListModel_val, NULL) ? g_object_ref(Option_val(arg1, GListModel_val, NULL)) : NULL), (Option_val(arg2, GtkSorter_val, NULL) ? g_object_ref(Option_val(arg2, GtkSorter_val, NULL)) : NULL));
 
 CAMLreturn(Val_GtkSortListModel(obj));
 }
@@ -76,7 +76,7 @@ CAMLexport CAMLprim value ml_gtk_sort_list_model_get_sorter(value self)
 CAMLparam1(self);
 
 GtkSorter* result = gtk_sort_list_model_get_sorter(GtkSortListModel_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkSorter));
 }
 
@@ -87,7 +87,7 @@ CAMLexport CAMLprim value ml_gtk_sort_list_model_get_section_sorter(value self)
 CAMLparam1(self);
 
 GtkSorter* result = gtk_sort_list_model_get_section_sorter(GtkSortListModel_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkSorter));
 }
 
@@ -115,7 +115,7 @@ CAMLexport CAMLprim value ml_gtk_sort_list_model_get_model(value self)
 CAMLparam1(self);
 
 GListModel* result = gtk_sort_list_model_get_model(GtkSortListModel_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GListModel));
 }
 

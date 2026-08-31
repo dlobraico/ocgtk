@@ -51,7 +51,7 @@ CAMLparam1(self);
 graphene_vec2_t out1;
 
 graphene_point_to_vec2(graphene_point_t_val(self), &out1);
-CAMLreturn(Val_graphene_vec2_t(&out1));
+CAMLreturn(Val_graphene_vec2_t(g_boxed_copy(graphene_vec2_get_type(), &out1)));
 }
 
 #else
@@ -79,7 +79,7 @@ CAMLparam3(self, arg1, arg2);
 graphene_point_t out3;
 
 graphene_point_interpolate(graphene_point_t_val(self), graphene_point_t_val(arg1), Double_val(arg2), &out3);
-CAMLreturn(Val_graphene_point_t(&out3));
+CAMLreturn(Val_graphene_point_t(g_boxed_copy(graphene_point_get_type(), &out3)));
 }
 
 #if GRAPHENE_VERSION >= GRAPHENE_ENCODE_VERSION(1,4,0)

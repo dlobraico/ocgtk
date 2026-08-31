@@ -21,7 +21,7 @@ CAMLexport CAMLprim value ml_gtk_slice_list_model_new(value arg1, value arg2, va
 {
 CAMLparam3(arg1, arg2, arg3);
 
-GtkSliceListModel *obj = gtk_slice_list_model_new(Option_val(arg1, GListModel_val, NULL), Int_val(arg2), Int_val(arg3));
+GtkSliceListModel *obj = gtk_slice_list_model_new((Option_val(arg1, GListModel_val, NULL) ? g_object_ref(Option_val(arg1, GListModel_val, NULL)) : NULL), Int_val(arg2), Int_val(arg3));
 
 CAMLreturn(Val_GtkSliceListModel(obj));
 }
@@ -70,7 +70,7 @@ CAMLexport CAMLprim value ml_gtk_slice_list_model_get_model(value self)
 CAMLparam1(self);
 
 GListModel* result = gtk_slice_list_model_get_model(GtkSliceListModel_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GListModel));
 }
 

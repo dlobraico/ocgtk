@@ -157,7 +157,7 @@ CAMLexport CAMLprim value ml_gdk_dmabuf_texture_builder_get_update_texture(value
 CAMLparam1(self);
 
 GdkTexture* result = gdk_dmabuf_texture_builder_get_update_texture(GdkDmabufTextureBuilder_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkTexture));
 }
 
@@ -239,7 +239,7 @@ CAMLexport CAMLprim value ml_gdk_dmabuf_texture_builder_get_display(value self)
 CAMLparam1(self);
 
 GdkDisplay* result = gdk_dmabuf_texture_builder_get_display(GdkDmabufTextureBuilder_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkDisplay(result));
 }
 

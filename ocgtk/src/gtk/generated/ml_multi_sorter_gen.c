@@ -37,7 +37,7 @@ CAMLexport CAMLprim value ml_gtk_multi_sorter_append(value self, value arg1)
 {
 CAMLparam2(self, arg1);
 
-gtk_multi_sorter_append(GtkMultiSorter_val(self), GtkSorter_val(arg1));
+gtk_multi_sorter_append(GtkMultiSorter_val(self), g_object_ref(GtkSorter_val(arg1)));
 CAMLreturn(Val_unit);
 }
 

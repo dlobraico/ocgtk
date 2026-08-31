@@ -49,7 +49,7 @@ CAMLparam1(self);
 graphene_vec3_t out1;
 
 graphene_euler_to_vec3(graphene_euler_t_val(self), &out1);
-CAMLreturn(Val_graphene_vec3_t(&out1));
+CAMLreturn(Val_graphene_vec3_t(g_boxed_copy(graphene_vec3_get_type(), &out1)));
 }
 
 #if GRAPHENE_VERSION >= GRAPHENE_ENCODE_VERSION(1,10,0)
@@ -60,7 +60,7 @@ CAMLparam1(self);
 graphene_quaternion_t out1;
 
 graphene_euler_to_quaternion(graphene_euler_t_val(self), &out1);
-CAMLreturn(Val_graphene_quaternion_t(&out1));
+CAMLreturn(Val_graphene_quaternion_t(g_boxed_copy(graphene_quaternion_get_type(), &out1)));
 }
 
 #else
@@ -80,7 +80,7 @@ CAMLparam1(self);
 graphene_matrix_t out1;
 
 graphene_euler_to_matrix(graphene_euler_t_val(self), &out1);
-CAMLreturn(Val_graphene_matrix_t(&out1));
+CAMLreturn(Val_graphene_matrix_t(g_boxed_copy(graphene_matrix_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_euler_reorder(value self, value arg1)
@@ -89,7 +89,7 @@ CAMLparam2(self, arg1);
 graphene_euler_t out2;
 
 graphene_euler_reorder(graphene_euler_t_val(self), GrapheneEulerOrder_val(arg1), &out2);
-CAMLreturn(Val_graphene_euler_t(&out2));
+CAMLreturn(Val_graphene_euler_t(g_boxed_copy(graphene_euler_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_graphene_euler_init_with_order(value self, value arg1, value arg2, value arg3, value arg4)

@@ -23,7 +23,6 @@ CAMLexport CAMLprim value ml_gsk_stroke_node_new(value arg1, value arg2, value a
 CAMLparam3(arg1, arg2, arg3);
 
 GskStrokeNode *obj = gsk_stroke_node_new(GskRenderNode_val(arg1), GskPath_val(arg2), GskStroke_val(arg3));
-if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GskStrokeNode(obj));
 }
@@ -50,7 +49,7 @@ CAMLexport CAMLprim value ml_gsk_stroke_node_get_child(value self)
 CAMLparam1(self);
 
 GskRenderNode* result = gsk_stroke_node_get_child(GskStrokeNode_val(self));
-if (result) g_object_ref_sink(result);
+if (result) gsk_render_node_ref((GskRenderNode*)result);
 CAMLreturn(Val_GskRenderNode(result));
 }
 

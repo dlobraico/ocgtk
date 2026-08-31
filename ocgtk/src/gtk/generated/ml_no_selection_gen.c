@@ -21,7 +21,7 @@ CAMLexport CAMLprim value ml_gtk_no_selection_new(value arg1)
 {
 CAMLparam1(arg1);
 
-GtkNoSelection *obj = gtk_no_selection_new(Option_val(arg1, GListModel_val, NULL));
+GtkNoSelection *obj = gtk_no_selection_new((Option_val(arg1, GListModel_val, NULL) ? g_object_ref(Option_val(arg1, GListModel_val, NULL)) : NULL));
 
 CAMLreturn(Val_GtkNoSelection(obj));
 }
@@ -38,7 +38,7 @@ CAMLexport CAMLprim value ml_gtk_no_selection_get_model(value self)
 CAMLparam1(self);
 
 GListModel* result = gtk_no_selection_get_model(GtkNoSelection_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GListModel));
 }
 

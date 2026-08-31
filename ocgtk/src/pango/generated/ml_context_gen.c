@@ -312,7 +312,7 @@ CAMLexport CAMLprim value ml_pango_context_get_font_map(value self)
 CAMLparam1(self);
 
 PangoFontMap* result = pango_context_get_font_map(PangoContext_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_PangoFontMap));
 }
 

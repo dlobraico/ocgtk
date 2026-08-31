@@ -41,7 +41,7 @@ CAMLexport CAMLprim value ml_g_unix_credentials_message_get_credentials(value se
 CAMLparam1(self);
 
 GCredentials* result = g_unix_credentials_message_get_credentials(GUnixCredentialsMessage_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GCredentials(result));
 }
 

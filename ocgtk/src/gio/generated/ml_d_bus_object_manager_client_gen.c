@@ -41,7 +41,7 @@ CAMLexport CAMLprim value ml_g_dbus_object_manager_client_get_name_owner(value s
 CAMLparam1(self);
 
 gchar* result = g_dbus_object_manager_client_get_name_owner(GDBusObjectManagerClient_val(self));
-CAMLreturn(Val_option_string(result));
+CAMLreturn(copy_string_g_free_option(result));
 }
 
 CAMLexport CAMLprim value ml_g_dbus_object_manager_client_get_name(value self)
@@ -65,7 +65,7 @@ CAMLexport CAMLprim value ml_g_dbus_object_manager_client_get_connection(value s
 CAMLparam1(self);
 
 GDBusConnection* result = g_dbus_object_manager_client_get_connection(GDBusObjectManagerClient_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GDBusConnection(result));
 }
 

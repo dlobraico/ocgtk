@@ -49,7 +49,7 @@ CAMLparam1(self);
 graphene_vec3_t out1;
 
 graphene_point3d_to_vec3(graphene_point3d_t_val(self), &out1);
-CAMLreturn(Val_graphene_vec3_t(&out1));
+CAMLreturn(Val_graphene_vec3_t(g_boxed_copy(graphene_vec3_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_point3d_scale(value self, value arg1)
@@ -58,7 +58,7 @@ CAMLparam2(self, arg1);
 graphene_point3d_t out2;
 
 graphene_point3d_scale(graphene_point3d_t_val(self), Double_val(arg1), &out2);
-CAMLreturn(Val_graphene_point3d_t(&out2));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out2)));
 }
 
 #if GRAPHENE_VERSION >= GRAPHENE_ENCODE_VERSION(1,4,0)
@@ -69,7 +69,7 @@ CAMLparam4(self, arg1, arg2, arg3);
 graphene_point3d_t out4;
 
 graphene_point3d_normalize_viewport(graphene_point3d_t_val(self), graphene_rect_t_val(arg1), Double_val(arg2), Double_val(arg3), &out4);
-CAMLreturn(Val_graphene_point3d_t(&out4));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out4)));
 }
 
 #else
@@ -92,7 +92,7 @@ CAMLparam1(self);
 graphene_point3d_t out1;
 
 graphene_point3d_normalize(graphene_point3d_t_val(self), &out1);
-CAMLreturn(Val_graphene_point3d_t(&out1));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_point3d_near(value self, value arg1, value arg2)
@@ -117,7 +117,7 @@ CAMLparam3(self, arg1, arg2);
 graphene_point3d_t out3;
 
 graphene_point3d_interpolate(graphene_point3d_t_val(self), graphene_point3d_t_val(arg1), Double_val(arg2), &out3);
-CAMLreturn(Val_graphene_point3d_t(&out3));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out3)));
 }
 
 CAMLexport CAMLprim value ml_graphene_point3d_init_from_vec3(value self, value arg1)
@@ -174,7 +174,7 @@ float result = graphene_point3d_distance(graphene_point3d_t_val(self), graphene_
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, caml_copy_double(result));
-    Store_field(ret, 1, Val_graphene_vec3_t(&out2));
+    Store_field(ret, 1, Val_graphene_vec3_t(g_boxed_copy(graphene_vec3_get_type(), &out2)));
     CAMLreturn(ret);
 }
 
@@ -196,7 +196,7 @@ CAMLparam2(self, arg1);
 graphene_point3d_t out2;
 
 graphene_point3d_cross(graphene_point3d_t_val(self), graphene_point3d_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_point3d_t(&out2));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out2)));
 }
 
 CAMLprim value ml_graphene_point3_d_get_type(value unit)

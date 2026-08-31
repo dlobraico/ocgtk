@@ -63,6 +63,6 @@ CAMLexport CAMLprim value ml_gtk_application_window_get_help_overlay(value self)
 CAMLparam1(self);
 
 GtkShortcutsWindow* result = gtk_application_window_get_help_overlay(GtkApplicationWindow_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkShortcutsWindow));
 }

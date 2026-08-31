@@ -96,7 +96,7 @@ CAMLexport CAMLprim value ml_gtk_font_dialog_get_font_map(value self)
 CAMLparam1(self);
 
 PangoFontMap* result = gtk_font_dialog_get_font_map(GtkFontDialog_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_PangoFontMap));
 }
 
@@ -105,7 +105,7 @@ CAMLexport CAMLprim value ml_gtk_font_dialog_get_filter(value self)
 CAMLparam1(self);
 
 GtkFilter* result = gtk_font_dialog_get_filter(GtkFontDialog_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkFilter));
 }
 

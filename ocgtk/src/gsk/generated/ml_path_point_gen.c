@@ -34,7 +34,7 @@ CAMLparam3(self, arg1, arg2);
 graphene_vec2_t out3;
 
 gsk_path_point_get_tangent(GskPathPoint_val(self), GskPath_val(arg1), GskPathDirection_val(arg2), &out3);
-CAMLreturn(Val_graphene_vec2_t(&out3));
+CAMLreturn(Val_graphene_vec2_t(g_boxed_copy(graphene_vec2_get_type(), &out3)));
 }
 
 CAMLexport CAMLprim value ml_gsk_path_point_get_rotation(value self, value arg1, value arg2)
@@ -51,7 +51,7 @@ CAMLparam2(self, arg1);
 graphene_point_t out2;
 
 gsk_path_point_get_position(GskPathPoint_val(self), GskPath_val(arg1), &out2);
-CAMLreturn(Val_graphene_point_t(&out2));
+CAMLreturn(Val_graphene_point_t(g_boxed_copy(graphene_point_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_gsk_path_point_get_distance(value self, value arg1)
@@ -71,7 +71,7 @@ float result = gsk_path_point_get_curvature(GskPathPoint_val(self), GskPath_val(
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, caml_copy_double(result));
-    Store_field(ret, 1, Val_graphene_point_t(&out3));
+    Store_field(ret, 1, Val_graphene_point_t(g_boxed_copy(graphene_point_get_type(), &out3)));
     CAMLreturn(ret);
 }
 

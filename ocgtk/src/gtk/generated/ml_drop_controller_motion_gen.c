@@ -38,7 +38,7 @@ CAMLexport CAMLprim value ml_gtk_drop_controller_motion_get_drop(value self)
 CAMLparam1(self);
 
 GdkDrop* result = gtk_drop_controller_motion_get_drop(GtkDropControllerMotion_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkDrop));
 }
 

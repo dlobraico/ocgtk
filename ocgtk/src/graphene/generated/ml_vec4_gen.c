@@ -89,7 +89,7 @@ CAMLparam2(self, arg1);
 graphene_vec4_t out2;
 
 graphene_vec4_subtract(graphene_vec4_t_val(self), graphene_vec4_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_vec4_t(&out2));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out2)));
 }
 
 #else
@@ -112,7 +112,7 @@ CAMLparam2(self, arg1);
 graphene_vec4_t out2;
 
 graphene_vec4_scale(graphene_vec4_t_val(self), Double_val(arg1), &out2);
-CAMLreturn(Val_graphene_vec4_t(&out2));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out2)));
 }
 
 #else
@@ -135,7 +135,7 @@ CAMLparam1(self);
 graphene_vec4_t out1;
 
 graphene_vec4_normalize(graphene_vec4_t_val(self), &out1);
-CAMLreturn(Val_graphene_vec4_t(&out1));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out1)));
 }
 
 #else
@@ -157,7 +157,7 @@ CAMLparam1(self);
 graphene_vec4_t out1;
 
 graphene_vec4_negate(graphene_vec4_t_val(self), &out1);
-CAMLreturn(Val_graphene_vec4_t(&out1));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out1)));
 }
 
 #else
@@ -202,7 +202,7 @@ CAMLparam2(self, arg1);
 graphene_vec4_t out2;
 
 graphene_vec4_multiply(graphene_vec4_t_val(self), graphene_vec4_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_vec4_t(&out2));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out2)));
 }
 
 #else
@@ -225,7 +225,7 @@ CAMLparam2(self, arg1);
 graphene_vec4_t out2;
 
 graphene_vec4_min(graphene_vec4_t_val(self), graphene_vec4_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_vec4_t(&out2));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out2)));
 }
 
 #else
@@ -248,7 +248,7 @@ CAMLparam2(self, arg1);
 graphene_vec4_t out2;
 
 graphene_vec4_max(graphene_vec4_t_val(self), graphene_vec4_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_vec4_t(&out2));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out2)));
 }
 
 #else
@@ -292,7 +292,7 @@ CAMLparam3(self, arg1, arg2);
 graphene_vec4_t out3;
 
 graphene_vec4_interpolate(graphene_vec4_t_val(self), graphene_vec4_t_val(arg1), Double_val(arg2), &out3);
-CAMLreturn(Val_graphene_vec4_t(&out3));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out3)));
 }
 
 #else
@@ -485,7 +485,7 @@ CAMLparam1(self);
 graphene_vec3_t out1;
 
 graphene_vec4_get_xyz(graphene_vec4_t_val(self), &out1);
-CAMLreturn(Val_graphene_vec3_t(&out1));
+CAMLreturn(Val_graphene_vec3_t(g_boxed_copy(graphene_vec3_get_type(), &out1)));
 }
 
 #else
@@ -507,7 +507,7 @@ CAMLparam1(self);
 graphene_vec2_t out1;
 
 graphene_vec4_get_xy(graphene_vec4_t_val(self), &out1);
-CAMLreturn(Val_graphene_vec2_t(&out1));
+CAMLreturn(Val_graphene_vec2_t(g_boxed_copy(graphene_vec2_get_type(), &out1)));
 }
 
 #else
@@ -615,7 +615,7 @@ CAMLparam2(self, arg1);
 graphene_vec4_t out2;
 
 graphene_vec4_divide(graphene_vec4_t_val(self), graphene_vec4_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_vec4_t(&out2));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out2)));
 }
 
 #else
@@ -638,7 +638,7 @@ CAMLparam2(self, arg1);
 graphene_vec4_t out2;
 
 graphene_vec4_add(graphene_vec4_t_val(self), graphene_vec4_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_vec4_t(&out2));
+CAMLreturn(Val_graphene_vec4_t(g_boxed_copy(graphene_vec4_get_type(), &out2)));
 }
 
 #else

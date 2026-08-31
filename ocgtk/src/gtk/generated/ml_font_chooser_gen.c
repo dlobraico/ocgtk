@@ -86,7 +86,7 @@ CAMLexport CAMLprim value ml_gtk_font_chooser_get_preview_text(value self)
 CAMLparam1(self);
 
 char* result = gtk_font_chooser_get_preview_text(GtkFontChooser_val(self));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_font_chooser_get_level(value self)
@@ -102,7 +102,7 @@ CAMLexport CAMLprim value ml_gtk_font_chooser_get_language(value self)
 CAMLparam1(self);
 
 char* result = gtk_font_chooser_get_language(GtkFontChooser_val(self));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_font_chooser_get_font_size(value self)
@@ -126,7 +126,7 @@ CAMLexport CAMLprim value ml_gtk_font_chooser_get_font_features(value self)
 CAMLparam1(self);
 
 char* result = gtk_font_chooser_get_font_features(GtkFontChooser_val(self));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_font_chooser_get_font_family(value self)
@@ -134,7 +134,7 @@ CAMLexport CAMLprim value ml_gtk_font_chooser_get_font_family(value self)
 CAMLparam1(self);
 
 PangoFontFamily* result = gtk_font_chooser_get_font_family(GtkFontChooser_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_PangoFontFamily));
 }
 
@@ -143,7 +143,7 @@ CAMLexport CAMLprim value ml_gtk_font_chooser_get_font_face(value self)
 CAMLparam1(self);
 
 PangoFontFace* result = gtk_font_chooser_get_font_face(GtkFontChooser_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_PangoFontFace));
 }
 
@@ -160,7 +160,7 @@ CAMLexport CAMLprim value ml_gtk_font_chooser_get_font(value self)
 CAMLparam1(self);
 
 char* result = gtk_font_chooser_get_font(GtkFontChooser_val(self));
-CAMLreturn(Val_option_string(result));
+CAMLreturn(copy_string_g_free_option(result));
 }
 CAMLexport CAMLprim value ml_gtk_font_chooser_from_gobject(value obj)
 {

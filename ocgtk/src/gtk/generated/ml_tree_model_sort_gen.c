@@ -46,7 +46,7 @@ CAMLexport CAMLprim value ml_gtk_tree_model_sort_get_model(value self)
 CAMLparam1(self);
 
 GtkTreeModel* result = gtk_tree_model_sort_get_model(GtkTreeModelSort_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkTreeModel(result));
 }
 

@@ -40,7 +40,7 @@ CAMLexport CAMLprim value ml_gsk_path_to_string(value self)
 CAMLparam1(self);
 
 char* result = gsk_path_to_string(GskPath_val(self));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gsk_path_to_cairo(value self, value arg1)
@@ -92,7 +92,7 @@ gboolean result = gsk_path_get_stroke_bounds(GskPath_val(self), GskStroke_val(ar
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_graphene_rect_t(&out2));
+    Store_field(ret, 1, Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out2)));
     CAMLreturn(ret);
 }
 
@@ -146,7 +146,7 @@ gboolean result = gsk_path_get_bounds(GskPath_val(self), &out1);
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_graphene_rect_t(&out1));
+    Store_field(ret, 1, Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out1)));
     CAMLreturn(ret);
 }
 

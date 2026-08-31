@@ -123,7 +123,7 @@ CAMLexport CAMLprim value ml_gtk_drop_target_get_drop(value self)
 CAMLparam1(self);
 
 GdkDrop* result = gtk_drop_target_get_drop(GtkDropTarget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkDrop));
 }
 
@@ -134,7 +134,7 @@ CAMLexport CAMLprim value ml_gtk_drop_target_get_current_drop(value self)
 CAMLparam1(self);
 
 GdkDrop* result = gtk_drop_target_get_current_drop(GtkDropTarget_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkDrop));
 }
 

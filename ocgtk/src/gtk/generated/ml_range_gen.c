@@ -165,7 +165,7 @@ CAMLparam1(self);
 GdkRectangle out1;
 
 gtk_range_get_range_rect(GtkRange_val(self), &out1);
-CAMLreturn(Val_GdkRectangle(&out1));
+CAMLreturn(Val_GdkRectangle(g_boxed_copy(gdk_rectangle_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_gtk_range_get_inverted(value self)
@@ -197,6 +197,6 @@ CAMLexport CAMLprim value ml_gtk_range_get_adjustment(value self)
 CAMLparam1(self);
 
 GtkAdjustment* result = gtk_range_get_adjustment(GtkRange_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GtkAdjustment(result));
 }

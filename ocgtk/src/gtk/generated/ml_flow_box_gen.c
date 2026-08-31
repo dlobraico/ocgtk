@@ -219,16 +219,6 @@ CAMLparam1(self);
 
 CAMLlocal3(result, item, cell);
     GList* c_result = gtk_flow_box_get_selected_children(GtkFlowBox_val(self));
-    /* gtk_flow_box_get_selected_children is transfer-container: the GList
-       itself is ours to free (g_list_free below) but each GtkFlowBoxChild*
-       element is borrowed (transfer none), same as get_child_at_index /
-       get_child_at_pos elsewhere in this file -- and like those, it must be
-       g_object_ref_sink()'d before Val_GtkFlowBoxChild wraps it in an
-       owning custom block (wrappers.h's ml_gobject_val_of_ext contract).
-       This site was hand-patched ahead of the generator; gir_gen emits the
-       sink for every transfer-container list return now, so the line below is
-       what regeneration produces and the comment is the only thing here that
-       is not generated. */
 Val_GList_with(c_result, result, item, cell, Val_GtkFlowBoxChild((gpointer)g_object_ref_sink(_tmp->data)));
     g_list_free(c_result);
     CAMLreturn(result);
@@ -279,7 +269,7 @@ CAMLexport CAMLprim value ml_gtk_flow_box_get_child_at_pos(value self, value arg
 CAMLparam3(self, arg1, arg2);
 
 GtkFlowBoxChild* result = gtk_flow_box_get_child_at_pos(GtkFlowBox_val(self), Int_val(arg1), Int_val(arg2));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkFlowBoxChild));
 }
 
@@ -288,7 +278,7 @@ CAMLexport CAMLprim value ml_gtk_flow_box_get_child_at_index(value self, value a
 CAMLparam2(self, arg1);
 
 GtkFlowBoxChild* result = gtk_flow_box_get_child_at_index(GtkFlowBox_val(self), Int_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkFlowBoxChild));
 }
 

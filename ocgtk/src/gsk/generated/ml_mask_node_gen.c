@@ -31,7 +31,7 @@ CAMLexport CAMLprim value ml_gsk_mask_node_get_source(value self)
 CAMLparam1(self);
 
 GskRenderNode* result = gsk_mask_node_get_source(GskMaskNode_val(self));
-if (result) g_object_ref_sink(result);
+if (result) gsk_render_node_ref((GskRenderNode*)result);
 CAMLreturn(Val_GskRenderNode(result));
 }
 
@@ -48,7 +48,7 @@ CAMLexport CAMLprim value ml_gsk_mask_node_get_mask(value self)
 CAMLparam1(self);
 
 GskRenderNode* result = gsk_mask_node_get_mask(GskMaskNode_val(self));
-if (result) g_object_ref_sink(result);
+if (result) gsk_render_node_ref((GskRenderNode*)result);
 CAMLreturn(Val_GskRenderNode(result));
 }
 

@@ -60,7 +60,7 @@ CAMLexport CAMLprim value ml_g_action_map_lookup_action(value self, value arg1)
 CAMLparam2(self, arg1);
 
 GAction* result = g_action_map_lookup_action(GActionMap_val(self), String_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GAction));
 }
 

@@ -236,7 +236,7 @@ CAMLexport CAMLprim value ml_gtk_about_dialog_get_logo(value self)
 CAMLparam1(self);
 
 GdkPaintable* result = gtk_about_dialog_get_logo(GtkAboutDialog_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkPaintable));
 }
 

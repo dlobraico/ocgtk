@@ -29,7 +29,7 @@ CAMLexport CAMLprim value ml_gsk_cross_fade_node_get_start_child(value self)
 CAMLparam1(self);
 
 GskRenderNode* result = gsk_cross_fade_node_get_start_child(GskCrossFadeNode_val(self));
-if (result) g_object_ref_sink(result);
+if (result) gsk_render_node_ref((GskRenderNode*)result);
 CAMLreturn(Val_GskRenderNode(result));
 }
 
@@ -46,6 +46,6 @@ CAMLexport CAMLprim value ml_gsk_cross_fade_node_get_end_child(value self)
 CAMLparam1(self);
 
 GskRenderNode* result = gsk_cross_fade_node_get_end_child(GskCrossFadeNode_val(self));
-if (result) g_object_ref_sink(result);
+if (result) gsk_render_node_ref((GskRenderNode*)result);
 CAMLreturn(Val_GskRenderNode(result));
 }

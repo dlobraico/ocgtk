@@ -61,7 +61,7 @@ CAMLparam2(self, arg1);
 graphene_point_t out2;
 
 gsk_transform_transform_point(GskTransform_val(self), graphene_point_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_point_t(&out2));
+CAMLreturn(Val_graphene_point_t(g_boxed_copy(graphene_point_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_gsk_transform_transform_bounds(value self, value arg1)
@@ -70,7 +70,7 @@ CAMLparam2(self, arg1);
 graphene_rect_t out2;
 
 gsk_transform_transform_bounds(GskTransform_val(self), graphene_rect_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_rect_t(&out2));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_gsk_transform_transform(value self, value arg1)
@@ -100,7 +100,7 @@ CAMLexport CAMLprim value ml_gsk_transform_to_string(value self)
 CAMLparam1(self);
 
 char* result = gsk_transform_to_string(GskTransform_val(self));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gsk_transform_to_matrix(value self)
@@ -109,7 +109,7 @@ CAMLparam1(self);
 graphene_matrix_t out1;
 
 gsk_transform_to_matrix(GskTransform_val(self), &out1);
-CAMLreturn(Val_graphene_matrix_t(&out1));
+CAMLreturn(Val_graphene_matrix_t(g_boxed_copy(graphene_matrix_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_gsk_transform_to_affine(value self)

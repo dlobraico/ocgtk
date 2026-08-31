@@ -87,7 +87,7 @@ CAMLexport CAMLprim value ml_g_emblem_get_icon(value self)
 CAMLparam1(self);
 
 GIcon* result = g_emblem_get_icon(GEmblem_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GIcon(result));
 }
 

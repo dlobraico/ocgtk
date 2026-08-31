@@ -45,7 +45,7 @@ PangoRectangle inout1_val = *PangoRectangle_val(arg1);
 PangoRectangle *inout1 = &inout1_val;
 
 pango_matrix_transform_rectangle(PangoMatrix_val(self), inout1);
-CAMLreturn(Val_PangoRectangle(&inout1));
+CAMLreturn(Val_PangoRectangle((PangoRectangle*)g_memdup2(inout1, sizeof(PangoRectangle))));
 }
 
 #else
@@ -98,7 +98,7 @@ PangoRectangle inout1_val = *PangoRectangle_val(arg1);
 PangoRectangle *inout1 = &inout1_val;
 
 pango_matrix_transform_pixel_rectangle(PangoMatrix_val(self), inout1);
-CAMLreturn(Val_PangoRectangle(&inout1));
+CAMLreturn(Val_PangoRectangle((PangoRectangle*)g_memdup2(inout1, sizeof(PangoRectangle))));
 }
 
 #else

@@ -106,7 +106,7 @@ CAMLexport CAMLprim value ml_gtk_application_get_window_by_id(value self, value 
 CAMLparam2(self, arg1);
 
 GtkWindow* result = gtk_application_get_window_by_id(GtkApplication_val(self), Int_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWindow));
 }
 
@@ -115,7 +115,7 @@ CAMLexport CAMLprim value ml_gtk_application_get_menubar(value self)
 CAMLparam1(self);
 
 GMenuModel* result = gtk_application_get_menubar(GtkApplication_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GMenuModel));
 }
 
@@ -124,7 +124,7 @@ CAMLexport CAMLprim value ml_gtk_application_get_menu_by_id(value self, value ar
 CAMLparam2(self, arg1);
 
 GMenu* result = gtk_application_get_menu_by_id(GtkApplication_val(self), String_val(arg1));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GMenu));
 }
 
@@ -133,7 +133,7 @@ CAMLexport CAMLprim value ml_gtk_application_get_active_window(value self)
 CAMLparam1(self);
 
 GtkWindow* result = gtk_application_get_active_window(GtkApplication_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkWindow));
 }
 

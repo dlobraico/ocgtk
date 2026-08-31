@@ -21,7 +21,7 @@ CAMLexport CAMLprim value ml_gtk_drop_down_new(value arg1, value arg2)
 {
 CAMLparam2(arg1, arg2);
 
-GtkDropDown *obj = gtk_drop_down_new(Option_val(arg1, GListModel_val, NULL), Option_val(arg2, GtkExpression_val, NULL));
+GtkDropDown *obj = gtk_drop_down_new((Option_val(arg1, GListModel_val, NULL) ? g_object_ref(Option_val(arg1, GListModel_val, NULL)) : NULL), (Option_val(arg2, GtkExpression_val, NULL) ? gtk_expression_ref((GtkExpression*)Option_val(arg2, GtkExpression_val, NULL)) : NULL));
 if (obj) g_object_ref_sink(obj);
 
 CAMLreturn(Val_GtkDropDown(obj));
@@ -182,8 +182,8 @@ CAMLexport CAMLprim value ml_gtk_drop_down_get_selected_item(value self)
 CAMLparam1(self);
 
 gpointer result = gtk_drop_down_get_selected_item(GtkDropDown_val(self));
-if (result) g_object_ref_sink(result);
-CAMLreturn(ml_gobject_val_of_ext(result));
+if (result) g_object_ref(result);
+CAMLreturn(Val_option(result, ml_gobject_val_of_ext));
 }
 
 CAMLexport CAMLprim value ml_gtk_drop_down_get_selected(value self)
@@ -220,7 +220,7 @@ CAMLexport CAMLprim value ml_gtk_drop_down_get_model(value self)
 CAMLparam1(self);
 
 GListModel* result = gtk_drop_down_get_model(GtkDropDown_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GListModel));
 }
 
@@ -229,7 +229,7 @@ CAMLexport CAMLprim value ml_gtk_drop_down_get_list_factory(value self)
 CAMLparam1(self);
 
 GtkListItemFactory* result = gtk_drop_down_get_list_factory(GtkDropDown_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkListItemFactory));
 }
 
@@ -240,7 +240,7 @@ CAMLexport CAMLprim value ml_gtk_drop_down_get_header_factory(value self)
 CAMLparam1(self);
 
 GtkListItemFactory* result = gtk_drop_down_get_header_factory(GtkDropDown_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkListItemFactory));
 }
 
@@ -260,7 +260,7 @@ CAMLexport CAMLprim value ml_gtk_drop_down_get_factory(value self)
 CAMLparam1(self);
 
 GtkListItemFactory* result = gtk_drop_down_get_factory(GtkDropDown_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkListItemFactory));
 }
 
@@ -269,7 +269,7 @@ CAMLexport CAMLprim value ml_gtk_drop_down_get_expression(value self)
 CAMLparam1(self);
 
 GtkExpression* result = gtk_drop_down_get_expression(GtkDropDown_val(self));
-if (result) g_object_ref_sink(result);
+if (result) gtk_expression_ref((GtkExpression*)result);
 CAMLreturn(Val_option(result, Val_GtkExpression));
 }
 

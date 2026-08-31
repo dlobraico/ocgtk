@@ -146,8 +146,8 @@
 #endif /* Val_GtkButton */
 
 #ifndef Val_GtkCClosureExpression
-#define GtkCClosureExpression_val(val) ((GtkCClosureExpression*)ml_gobject_ext_of_val(val))
-#define Val_GtkCClosureExpression(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GtkCClosureExpression_val(val) ((GtkCClosureExpression*)ml_refcounted_ext_of_val(val))
+#define Val_GtkCClosureExpression(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gtk_expression_unref)))
 #endif /* Val_GtkCClosureExpression */
 
 #ifndef Val_GtkCalendar
@@ -241,8 +241,8 @@
 #endif /* Val_GtkCheckButton */
 
 #ifndef Val_GtkClosureExpression
-#define GtkClosureExpression_val(val) ((GtkClosureExpression*)ml_gobject_ext_of_val(val))
-#define Val_GtkClosureExpression(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GtkClosureExpression_val(val) ((GtkClosureExpression*)ml_refcounted_ext_of_val(val))
+#define Val_GtkClosureExpression(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gtk_expression_unref)))
 #endif /* Val_GtkClosureExpression */
 
 #ifndef Val_GtkColorButton
@@ -316,8 +316,8 @@
 #endif /* Val_GtkComboBoxText */
 
 #ifndef Val_GtkConstantExpression
-#define GtkConstantExpression_val(val) ((GtkConstantExpression*)ml_gobject_ext_of_val(val))
-#define Val_GtkConstantExpression(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GtkConstantExpression_val(val) ((GtkConstantExpression*)ml_refcounted_ext_of_val(val))
+#define Val_GtkConstantExpression(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gtk_expression_unref)))
 #endif /* Val_GtkConstantExpression */
 
 #ifndef Val_GtkConstraint
@@ -471,8 +471,8 @@
 #endif /* Val_GtkExpander */
 
 #ifndef Val_GtkExpression
-#define GtkExpression_val(val) ((GtkExpression*)ml_gobject_ext_of_val(val))
-#define Val_GtkExpression(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GtkExpression_val(val) ((GtkExpression*)ml_refcounted_ext_of_val(val))
+#define Val_GtkExpression(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gtk_expression_unref)))
 #endif /* Val_GtkExpression */
 
 #ifndef Val_GtkFileChooserDialog
@@ -895,8 +895,8 @@
 #endif /* Val_GtkNumericSorter */
 
 #ifndef Val_GtkObjectExpression
-#define GtkObjectExpression_val(val) ((GtkObjectExpression*)ml_gobject_ext_of_val(val))
-#define Val_GtkObjectExpression(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GtkObjectExpression_val(val) ((GtkObjectExpression*)ml_refcounted_ext_of_val(val))
+#define Val_GtkObjectExpression(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gtk_expression_unref)))
 #endif /* Val_GtkObjectExpression */
 
 #ifndef Val_GtkOverlay
@@ -930,8 +930,8 @@
 #endif /* Val_GtkPaned */
 
 #ifndef Val_GtkParamSpecExpression
-#define GtkParamSpecExpression_val(val) ((GtkParamSpecExpression*)ml_gobject_ext_of_val(val))
-#define Val_GtkParamSpecExpression(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GtkParamSpecExpression_val(val) ((GtkParamSpecExpression*)ml_refcounted_ext_of_val(val))
+#define Val_GtkParamSpecExpression(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)g_param_spec_unref)))
 #endif /* Val_GtkParamSpecExpression */
 
 #ifndef Val_GtkPasswordEntry
@@ -994,8 +994,8 @@
 #endif /* Val_GtkProgressBar */
 
 #ifndef Val_GtkPropertyExpression
-#define GtkPropertyExpression_val(val) ((GtkPropertyExpression*)ml_gobject_ext_of_val(val))
-#define Val_GtkPropertyExpression(obj) ((value)(ml_gobject_val_of_ext(obj)))
+#define GtkPropertyExpression_val(val) ((GtkPropertyExpression*)ml_refcounted_ext_of_val(val))
+#define Val_GtkPropertyExpression(obj) ((value)(ml_refcounted_val_of_ext((obj), (GDestroyNotify)gtk_expression_unref)))
 #endif /* Val_GtkPropertyExpression */
 
 #ifndef Val_GtkRange

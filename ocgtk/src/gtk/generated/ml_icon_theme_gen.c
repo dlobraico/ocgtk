@@ -149,7 +149,7 @@ CAMLexport CAMLprim value ml_gtk_icon_theme_get_theme_name(value self)
 CAMLparam1(self);
 
 char* result = gtk_icon_theme_get_theme_name(GtkIconTheme_val(self));
-CAMLreturn(caml_copy_string(result));
+CAMLreturn(copy_string_g_free(result));
 }
 
 CAMLexport CAMLprim value ml_gtk_icon_theme_get_search_path(value self)
@@ -224,7 +224,7 @@ CAMLexport CAMLprim value ml_gtk_icon_theme_get_display(value self)
 CAMLparam1(self);
 
 GdkDisplay* result = gtk_icon_theme_get_display(GtkIconTheme_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GdkDisplay));
 }
 

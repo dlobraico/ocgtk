@@ -49,7 +49,7 @@ CAMLparam2(self, arg1);
 graphene_box_t out2;
 
 graphene_box_union(graphene_box_t_val(self), graphene_box_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_box_t(&out2));
+CAMLreturn(Val_graphene_box_t(g_boxed_copy(graphene_box_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_graphene_box_intersection(value self, value arg1)
@@ -61,7 +61,7 @@ bool result = graphene_box_intersection(graphene_box_t_val(self), graphene_box_t
 CAMLlocal1(ret);
     ret = caml_alloc(2, 0);
     Store_field(ret, 0, Val_bool(result));
-    Store_field(ret, 1, Val_graphene_box_t(&out2));
+    Store_field(ret, 1, Val_graphene_box_t(g_boxed_copy(graphene_box_get_type(), &out2)));
     CAMLreturn(ret);
 }
 
@@ -152,7 +152,7 @@ CAMLparam1(self);
 graphene_vec3_t out1;
 
 graphene_box_get_size(graphene_box_t_val(self), &out1);
-CAMLreturn(Val_graphene_vec3_t(&out1));
+CAMLreturn(Val_graphene_vec3_t(g_boxed_copy(graphene_vec3_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_box_get_min(value self)
@@ -161,7 +161,7 @@ CAMLparam1(self);
 graphene_point3d_t out1;
 
 graphene_box_get_min(graphene_box_t_val(self), &out1);
-CAMLreturn(Val_graphene_point3d_t(&out1));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_box_get_max(value self)
@@ -170,7 +170,7 @@ CAMLparam1(self);
 graphene_point3d_t out1;
 
 graphene_box_get_max(graphene_box_t_val(self), &out1);
-CAMLreturn(Val_graphene_point3d_t(&out1));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_box_get_height(value self)
@@ -195,7 +195,7 @@ CAMLparam1(self);
 graphene_point3d_t out1;
 
 graphene_box_get_center(graphene_box_t_val(self), &out1);
-CAMLreturn(Val_graphene_point3d_t(&out1));
+CAMLreturn(Val_graphene_point3d_t(g_boxed_copy(graphene_point3d_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_box_get_bounding_sphere(value self)
@@ -204,7 +204,7 @@ CAMLparam1(self);
 graphene_sphere_t out1;
 
 graphene_box_get_bounding_sphere(graphene_box_t_val(self), &out1);
-CAMLreturn(Val_graphene_sphere_t(&out1));
+CAMLreturn(Val_graphene_sphere_t(g_boxed_copy(graphene_sphere_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_graphene_box_expand_vec3(value self, value arg1)
@@ -213,7 +213,7 @@ CAMLparam2(self, arg1);
 graphene_box_t out2;
 
 graphene_box_expand_vec3(graphene_box_t_val(self), graphene_vec3_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_box_t(&out2));
+CAMLreturn(Val_graphene_box_t(g_boxed_copy(graphene_box_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_graphene_box_expand_scalar(value self, value arg1)
@@ -222,7 +222,7 @@ CAMLparam2(self, arg1);
 graphene_box_t out2;
 
 graphene_box_expand_scalar(graphene_box_t_val(self), Double_val(arg1), &out2);
-CAMLreturn(Val_graphene_box_t(&out2));
+CAMLreturn(Val_graphene_box_t(g_boxed_copy(graphene_box_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_graphene_box_expand(value self, value arg1)
@@ -231,7 +231,7 @@ CAMLparam2(self, arg1);
 graphene_box_t out2;
 
 graphene_box_expand(graphene_box_t_val(self), graphene_point3d_t_val(arg1), &out2);
-CAMLreturn(Val_graphene_box_t(&out2));
+CAMLreturn(Val_graphene_box_t(g_boxed_copy(graphene_box_get_type(), &out2)));
 }
 
 CAMLexport CAMLprim value ml_graphene_box_equal(value self, value arg1)

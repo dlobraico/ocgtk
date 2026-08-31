@@ -165,7 +165,7 @@ CAMLexport CAMLprim value ml_gtk_file_dialog_get_initial_folder(value self)
 CAMLparam1(self);
 
 GFile* result = gtk_file_dialog_get_initial_folder(GtkFileDialog_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GFile));
 }
 
@@ -174,7 +174,7 @@ CAMLexport CAMLprim value ml_gtk_file_dialog_get_initial_file(value self)
 CAMLparam1(self);
 
 GFile* result = gtk_file_dialog_get_initial_file(GtkFileDialog_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GFile));
 }
 
@@ -183,7 +183,7 @@ CAMLexport CAMLprim value ml_gtk_file_dialog_get_filters(value self)
 CAMLparam1(self);
 
 GListModel* result = gtk_file_dialog_get_filters(GtkFileDialog_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GListModel));
 }
 
@@ -192,7 +192,7 @@ CAMLexport CAMLprim value ml_gtk_file_dialog_get_default_filter(value self)
 CAMLparam1(self);
 
 GtkFileFilter* result = gtk_file_dialog_get_default_filter(GtkFileDialog_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkFileFilter));
 }
 

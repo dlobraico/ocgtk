@@ -113,7 +113,7 @@ CAMLparam1(self);
 graphene_rect_t out1;
 
 graphene_quad_bounds(graphene_quad_t_val(self), &out1);
-CAMLreturn(Val_graphene_rect_t(&out1));
+CAMLreturn(Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out1)));
 }
 
 CAMLprim value ml_graphene_quad_get_type(value unit)

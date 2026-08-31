@@ -23,13 +23,6 @@ CAMLexport CAMLprim value ml_g_simple_action_new(value arg1, value arg2)
 CAMLparam2(arg1, arg2);
 
 GSimpleAction *obj = g_simple_action_new(String_val(arg1), Option_val(arg2, GVariantType_val, NULL));
-/* score-library-eqr: g_simple_action_new is transfer-full and GSimpleAction is NOT
- * GInitiallyUnowned -- the return is already a single owned, non-floating
- * reference, so the generator boilerplate g_object_ref_sink here added a
- * second reference nothing ever dropped (bounded leak per attach). Same
- * class as ml_memory_texture_gen.c's T5 fix; gir_gen now gates ref_sink
- * on the ctor return transfer, so regeneration converges -- until then,
- * re-apply this removal on any vendor re-sync (docs/dev-notes.md). */
 
 CAMLreturn(Val_GSimpleAction(obj));
 }

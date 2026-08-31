@@ -39,5 +39,5 @@ CAMLexport CAMLprim value ml_g_file_output_stream_get_etag(value self)
 CAMLparam1(self);
 
 char* result = g_file_output_stream_get_etag(GFileOutputStream_val(self));
-CAMLreturn(Val_option_string(result));
+CAMLreturn(copy_string_g_free_option(result));
 }

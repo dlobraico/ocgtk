@@ -77,7 +77,7 @@ CAMLexport CAMLprim value ml_gtk_shortcut_controller_add_shortcut(value self, va
 {
 CAMLparam2(self, arg1);
 
-gtk_shortcut_controller_add_shortcut(GtkShortcutController_val(self), GtkShortcut_val(arg1));
+gtk_shortcut_controller_add_shortcut(GtkShortcutController_val(self), g_object_ref(GtkShortcut_val(arg1)));
 CAMLreturn(Val_unit);
 }
 

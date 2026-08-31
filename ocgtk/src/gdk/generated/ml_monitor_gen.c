@@ -107,7 +107,7 @@ CAMLparam1(self);
 GdkRectangle out1;
 
 gdk_monitor_get_geometry(GdkMonitor_val(self), &out1);
-CAMLreturn(Val_GdkRectangle(&out1));
+CAMLreturn(Val_GdkRectangle(g_boxed_copy(gdk_rectangle_get_type(), &out1)));
 }
 
 CAMLexport CAMLprim value ml_gdk_monitor_get_display(value self)
@@ -115,7 +115,7 @@ CAMLexport CAMLprim value ml_gdk_monitor_get_display(value self)
 CAMLparam1(self);
 
 GdkDisplay* result = gdk_monitor_get_display(GdkMonitor_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_GdkDisplay(result));
 }
 

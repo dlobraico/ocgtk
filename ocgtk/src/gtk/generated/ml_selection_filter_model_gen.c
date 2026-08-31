@@ -38,7 +38,7 @@ CAMLexport CAMLprim value ml_gtk_selection_filter_model_get_model(value self)
 CAMLparam1(self);
 
 GtkSelectionModel* result = gtk_selection_filter_model_get_model(GtkSelectionFilterModel_val(self));
-if (result) g_object_ref_sink(result);
+if (result) g_object_ref(result);
 CAMLreturn(Val_option(result, Val_GtkSelectionModel));
 }
 
