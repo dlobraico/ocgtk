@@ -397,6 +397,13 @@ let nullable_c_to_ml_expr ~ctx ~var ~(gir_type : gir_type)
     match gir_type with
     | { c_type; _ } when is_string_type c_type ->
         sprintf "Val_option_string(%s)" var_expr
+    | { c_type = Some ("gpointer" | "gconstpointer"); _ } ->
+        (* A pointer type spelled without the '*' — the shape of every
+           bare-GObject item getter (gtk_drop_down_get_selected_item's
+           GIR return is GObject.Object with c:type="gpointer"). Falling
+           through wrapped NULL-or-pointer as a bare custom block where
+           the .mli promises an option. *)
+        sprintf "Val_option(%s, %s)" var_expr mapping.c_to_ml
     | { c_type = Some c_type; _ }
       when String.length c_type > 0
            && String.equal

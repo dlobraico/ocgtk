@@ -113,6 +113,48 @@ let test_nullable_param_count () =
     (C_ast.get_param_count func)
 
 (* ========================================================================= *)
+(* Nullable gpointer returns — gtk_drop_down_get_selected_item's shape:
+   the GIR return type is GObject.Object with c:type="gpointer", a pointer
+   spelled without the '*'. The pointer test used to miss it, so the stub
+   returned a bare custom block (or raised on NULL) where the .mli
+   promises an option. *)
+(* ========================================================================= *)
+
+let contains code needle =
+  let re = Str.regexp_string needle in
+  try
+    ignore (Str.search_forward re code 0);
+    true
+  with Not_found -> false
+
+let gpointer_return_code ~nullable =
+  let return_type =
+    make_return_type ~name:"GObject.Object" ~c_type:(Some "gpointer")
+      ~transfer_ownership:Gir_gen_lib.Types.TransferNone ~nullable ()
+  in
+  let meth =
+    make_gir_method ~method_name:"get_selected_item"
+      ~c_identifier:"gtk_drop_down_get_selected_item" ~return_type ()
+  in
+  Gir_gen_lib.Generate.C_stub_method.generate_c_method
+    ~ctx:(Helpers.create_test_context ()) ~c_type:"GtkDropDown" meth "DropDown"
+
+let test_nullable_gpointer_return_is_option () =
+  let code = gpointer_return_code ~nullable:true in
+  Alcotest.(check bool)
+    "nullable gpointer return goes through Val_option" true
+    (contains code "Val_option(result, ml_gobject_val_of_ext)")
+
+let test_non_nullable_gpointer_return_is_bare () =
+  let code = gpointer_return_code ~nullable:false in
+  Alcotest.(check bool)
+    "non-nullable gpointer return stays a bare wrap" true
+    (contains code "ml_gobject_val_of_ext(result)");
+  Alcotest.(check bool)
+    "with no option" false
+    (contains code "Val_option")
+
+(* ========================================================================= *)
 (* Test Suite *)
 (* ========================================================================= *)
 
@@ -120,6 +162,10 @@ let tests =
   [
     Alcotest.test_case "Nullable string parameter" `Quick
       test_nullable_string_param;
+    Alcotest.test_case "Nullable gpointer return is an option" `Quick
+      test_nullable_gpointer_return_is_option;
+    Alcotest.test_case "Non-nullable gpointer return stays bare" `Quick
+      test_non_nullable_gpointer_return_is_bare;
     (* Alcotest.test_case "Nullable object parameter" `Quick *)
     (*   test_nullable_object_param; *)
     Alcotest.test_case "Non-nullable string (no nullable handling)" `Quick
