@@ -74,10 +74,24 @@ trusting it (all should come back clean apart from the dead files noted
 above):
 
 ```sh
-# adopting wrap of a stack local — only copy-converters may remain
-grep -rhoE 'Val_[A-Za-z_0-9]+\(&(out|inout)[0-9]+\)' ocgtk/src/*/generated/*.c | sort -u
+# Adopting wrap of a stack local or array element — only copying
+# converters may remain (GtkTextIter, GtkTreeIter, GtkBorder,
+# GtkRequisition, GdkRGBA, GskPathPoint, Val_GValue_copy). NOTE: no
+# trailing \) in the first pattern — an earlier version of this sweep
+# ended in one and could not match array elements (&out1[i]), which is
+# exactly how seven memory-unsafe array-out-param stubs hid from it
+# (fix round 1, review C1). The second grep catches the array shape on
+# any variable name.
+grep -rhoE 'Val_[A-Za-z_0-9]+\(&(out|inout|result)[0-9]*(\[i\])?' ocgtk/src/*/generated/*.c | sed 's/(&.*//' | sort -u
+grep -rn 'Val_[A-Za-z_0-9]*(&[a-z_0-9]*\[i\])' ocgtk/src/*/generated/*.c
 # borrowed-return sinks (dead files only)
 grep -rn 'if (result) g_object_ref_sink' ocgtk/src/*/generated/*.c
 # GObject calls on ref-counted fundamentals — must be zero
 grep -rnE 'g_object_(ref|ref_sink|unref)\((GtkExpression|GskRenderNode|GdkEvent)' ocgtk/src/*/generated/*.c
 ```
+
+Result at this branch's head, with the corrected patterns: the first
+sweep lists only the copying converters named above; the second's only
+hit is `ml_border_node_gen.c`'s `Val_GdkRGBA(&result[i])`, and
+`Val_GdkRGBA` copies (`copy_GdkRGBA`); the sink and fundamentals sweeps
+are clean apart from the dead files.

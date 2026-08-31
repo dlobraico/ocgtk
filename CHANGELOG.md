@@ -62,12 +62,26 @@ covered too.
   plain `GObject` no longer `g_object_ref_sink` a reference the constructor
   already transferred.
 - **By-value record out-parameters no longer point into a destroyed stack
-  frame.** 202 stubs (all of graphene, `GdkRectangle`, `PangoRectangle`)
-  wrapped the *address* of a C stack local through an adopting converter —
-  every later read was a read-after-return, and the finalizer freed stack
-  memory. They now allocate-and-copy on the way out (`g_boxed_copy`, or
-  `g_memdup2` for GType-less records). The two `PangoRectangle` inout sites
-  additionally wrapped a `PangoRectangle**` as a rectangle; also fixed.
+  frame.** 202 scalar stubs (all of graphene, `GdkRectangle`,
+  `PangoRectangle`) wrapped the *address* of a C stack local through an
+  adopting converter — every later read was a read-after-return, and the
+  finalizer freed stack memory. They now allocate-and-copy on the way out
+  (`g_boxed_copy`, or `g_memdup2` for GType-less records). The two
+  `PangoRectangle` inout sites additionally wrapped a `PangoRectangle**`
+  as a rectangle; also fixed.
+- **By-value record ARRAY out-parameters and array returns copy their
+  elements too** (14 sites): stack arrays (`graphene_rect_get_vertices`,
+  `box_get_vertices`, `frustum_get_planes`) wrapped `&out1[i]` of a
+  fixed-size stack array, and heap arrays (`gdk_display_map_keyval`/
+  `map_keycode`, `gtk_gesture_stylus_get_backlog`,
+  `pango_layout_get_log_attrs`, `gdk_event_get_history`, the Gsk
+  gradient/text node getters, `gtk_print_settings_get_page_ranges`)
+  adopted *interior* pointers of a block the stub freed or the callee
+  owned — a use-after-free per element plus finalizers freeing memory
+  they did not own. The element conversion now applies the same
+  copy-before-adopt rule. Relatedly,
+  `gdk_texture_downloader_download_bytes_with_planes`'s `gsize[4]`
+  arrays read back sizes, not slot addresses.
 - **Transfer-full `char*` returns and out-parameters are freed once copied**
   (85 sites). Every whole-buffer read of a `GtkTextBuffer` leaked its C
   string — ~1 MB per read of a 1 MB buffer, unreclaimable — as did
