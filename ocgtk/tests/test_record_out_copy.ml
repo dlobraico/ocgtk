@@ -88,6 +88,39 @@ let test_many_out_params_all_distinct () =
         (Rect.get_width r))
     rects
 
+module Vec2 = Ocgtk_graphene.Graphene.Wrappers.Vec2
+
+let test_vertices_array_out_param_survives () =
+  (* The ARRAY out-param class (fix round 1): graphene_rect_get_vertices
+     fills a fixed-size C stack array (`graphene_vec2_t out1[4];`) and the
+     old stub wrapped [&out1[i]] — four read-after-return values whose
+     finalizers would g_boxed_free stack memory. The fixed stub copies
+     each element out. *)
+  let r = make_rect ~x:0. ~y:0. ~w:320. ~h:60. in
+  let vertices = Rect.get_vertices r in
+  check int "four vertices" 4 (Array.length vertices);
+  let read () =
+    let xs =
+      Array.to_list vertices |> List.map Vec2.get_x |> List.sort compare
+    in
+    let ys =
+      Array.to_list vertices |> List.map Vec2.get_y |> List.sort compare
+    in
+    (xs, ys)
+  in
+  let xs0, ys0 = read () in
+  check
+    (list (float 0.001))
+    "vertex xs are the rect's edges" [ 0.; 0.; 320.; 320. ] xs0;
+  check
+    (list (float 0.001))
+    "vertex ys are the rect's edges" [ 0.; 0.; 60.; 60. ] ys0;
+  trash_the_c_stack ();
+  Gc.full_major ();
+  let xs1, ys1 = read () in
+  check (list (float 0.001)) "xs survive 150 more calls and a major GC" xs0 xs1;
+  check (list (float 0.001)) "ys survive too" ys0 ys1
+
 let () =
   run "Record out-param copy-out"
     [
@@ -99,5 +132,7 @@ let () =
             test_out_param_survives_its_maker;
           test_case "100 out-params keep 100 distinct values" `Quick
             test_many_out_params_all_distinct;
+          test_case "get_vertices array elements survive" `Quick
+            test_vertices_array_out_param_survives;
         ] );
     ]

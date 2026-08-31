@@ -164,3 +164,8 @@
  (name test_dispose_controls)
  (modules test_dispose_controls)
  (libraries ocgtk.gtk ocgtk.common alcotest gtk_test_helpers))
+
+(test
+ (name test_heap_array_out)
+ (modules test_heap_array_out)
+ (libraries ocgtk.gtk ocgtk.gdk alcotest gtk_test_helpers))
