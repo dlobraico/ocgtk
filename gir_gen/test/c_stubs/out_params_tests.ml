@@ -136,6 +136,187 @@ let test_out_param_no_ocaml_input () =
   Alcotest.(check int) "Has only self parameter" 1 (C_ast.get_param_count func)
 
 (* ========================================================================= *)
+(* Record out-parameter copy-out.
+
+   A by-value record out-parameter is a C stack local; wrapping its ADDRESS
+   through an adopting Val_<CType> converter is a read-after-return plus a
+   finalizer that frees stack memory (gtk_widget_compute_bounds's
+   graphene_rect_t was the live reproduction). The stub must allocate and
+   copy on the way out — g_boxed_copy for boxed records, g_memdup2 for
+   GType-less ones — while records whose converter already COPIES
+   (value-like: Val_X = copy_X) must stay untouched, or the copy would
+   leak. *)
+(* ========================================================================= *)
+
+let contains code needle =
+  let re = Str.regexp_string needle in
+  try
+    ignore (Str.search_forward re code 0);
+    true
+  with Not_found -> false
+
+let record_out_method_code ~record ~param_c_type
+    ?(direction = Gir_gen_lib.Types.Out) () =
+  let ctx = Helpers.create_test_context () in
+  let ctx = { ctx with Gir_gen_lib.Types.records = [ record ] } in
+  let param_type =
+    make_gir_type ~name:record.Gir_gen_lib.Types.record_name
+      ~c_type:param_c_type ()
+  in
+  let meth =
+    make_gir_method ~method_name:"get_bounds"
+      ~c_identifier:"gtk_widget_get_bounds" ~return_type:void_type
+      ~parameters:
+        [ make_gir_param ~param_name:"bounds" ~param_type ~direction () ]
+      ()
+  in
+  Gir_gen_lib.Generate.C_stub_method.generate_c_method ~ctx ~c_type:"GtkWidget"
+    meth "Widget"
+
+let boxed_rect_record =
+  make_gir_record ~record_name:"Rect" ~c_type:"TestRect"
+    ~glib_type_name:"TestRect" ~glib_get_type:"test_rect_get_type" ()
+
+let plain_rect_record = make_gir_record ~record_name:"Rect" ~c_type:"TestRect" ()
+
+let value_like_rect_record =
+  make_gir_record ~record_name:"Rect" ~c_type:"TestRect"
+    ~glib_type_name:"TestRect" ~glib_get_type:"test_rect_get_type"
+    ~methods:
+      [
+        make_gir_method ~method_name:"copy" ~c_identifier:"test_rect_copy"
+          ~return_type:(make_gir_type ~name:"Rect" ~c_type:"TestRect*" ())
+          ();
+      ]
+    ()
+
+let test_boxed_record_out_param_copies () =
+  let code =
+    record_out_method_code ~record:boxed_rect_record ~param_c_type:"TestRect*"
+      ()
+  in
+  Alcotest.(check bool)
+    "boxed record out-param is g_boxed_copy'd out of the stack local" true
+    (contains code "Val_TestRect(g_boxed_copy(test_rect_get_type(), &out1))");
+  Alcotest.(check bool)
+    "the raw stack address is no longer wrapped" false
+    (contains code "Val_TestRect(&out1)")
+
+let test_gtype_less_record_out_param_memdups () =
+  let code =
+    record_out_method_code ~record:plain_rect_record ~param_c_type:"TestRect*"
+      ()
+  in
+  Alcotest.(check bool)
+    "GType-less record out-param is g_memdup2'd (its finalizer is g_free)"
+    true
+    (contains code
+       "Val_TestRect((TestRect*)g_memdup2(&out1, sizeof(TestRect)))")
+
+let test_value_like_record_out_param_unchanged () =
+  let code =
+    record_out_method_code ~record:value_like_rect_record
+      ~param_c_type:"TestRect*" ()
+  in
+  Alcotest.(check bool)
+    "a copying converter still receives the stack address directly" true
+    (contains code "Val_TestRect(&out1)");
+  Alcotest.(check bool)
+    "and no second copy is inserted (that would leak)" false
+    (contains code "g_boxed_copy")
+
+let test_inout_record_param_copies_pointer_not_address () =
+  (* The InOut stub declares [TestRect *inout1 = &inout1_val], so the
+     conversion must copy through the POINTER — [&inout1] would wrap a
+     TestRect** as a TestRect. *)
+  let code =
+    record_out_method_code ~record:boxed_rect_record ~param_c_type:"TestRect*"
+      ~direction:InOut ()
+  in
+  Alcotest.(check bool)
+    "inout record is copied through the pointer variable" true
+    (contains code "Val_TestRect(g_boxed_copy(test_rect_get_type(), inout1))");
+  Alcotest.(check bool)
+    "the address of the pointer variable is never taken" false
+    (contains code "&inout1)")
+
+let cross_ns_record_out_code ~value_like =
+  let ctx = Helpers.create_test_context () in
+  let rect_entity =
+    make_cross_reference_entity ~cr_name:"Rect"
+      ~cr_type:
+        (Crt_Record
+           {
+             opaque = false;
+             get_type_func = Some "graphene_rect_get_type";
+             value_like;
+           })
+      ~cr_c_type:"graphene_rect_t" ()
+  in
+  let entities =
+    Gir_gen_lib.Types.StringMap.add "Rect" rect_entity
+      Gir_gen_lib.Types.StringMap.empty
+  in
+  let ctx =
+    {
+      ctx with
+      Gir_gen_lib.Types.cross_references =
+        make_cross_reference_map [ Helpers.make_ncr "Graphene" entities ];
+    }
+  in
+  let param_type =
+    make_gir_type ~name:"Graphene.Rect" ~c_type:"graphene_rect_t*" ()
+  in
+  let meth =
+    make_gir_method ~method_name:"compute_bounds"
+      ~c_identifier:"gtk_widget_compute_bounds" ~return_type:gboolean_type
+      ~parameters:
+        [ make_gir_param ~param_name:"bounds" ~param_type ~direction:Out () ]
+      ()
+  in
+  Gir_gen_lib.Generate.C_stub_method.generate_c_method ~ctx ~c_type:"GtkWidget"
+    meth "Widget"
+
+let test_cross_namespace_record_out_param_copies () =
+  let code = cross_ns_record_out_code ~value_like:false in
+  Alcotest.(check bool)
+    "cross-namespace adopting record out-param is g_boxed_copy'd (the \
+     compute_bounds shape)"
+    true
+    (contains code
+       "Val_graphene_rect_t(g_boxed_copy(graphene_rect_get_type(), &out1))")
+
+let test_cross_namespace_value_like_record_out_param_unchanged () =
+  let code = cross_ns_record_out_code ~value_like:true in
+  Alcotest.(check bool)
+    "a cross-namespace copying converter still gets the stack address" true
+    (contains code "Val_graphene_rect_t(&out1)");
+  Alcotest.(check bool)
+    "no double copy" false
+    (contains code "g_boxed_copy")
+
+let test_gvalue_out_param_unchanged () =
+  (* GObject.Value maps to Val_GValue_copy, which copies; the out-param must
+     keep passing the stack GValue's address with no inserted copy. *)
+  let param_type =
+    make_gir_type ~name:"GObject.Value" ~c_type:"GValue*" ()
+  in
+  let meth =
+    make_gir_method ~method_name:"get_value"
+      ~c_identifier:"gtk_widget_get_value" ~return_type:gboolean_type
+      ~parameters:
+        [ make_gir_param ~param_name:"value" ~param_type ~direction:Out () ]
+      ()
+  in
+  let code =
+    Gir_gen_lib.Generate.C_stub_method.generate_c_method
+      ~ctx:(Helpers.create_test_context ()) ~c_type:"GtkWidget" meth "Widget"
+  in
+  Alcotest.(check bool)
+    "GValue out-param still goes through Val_GValue_copy(&out1)" true
+    (contains code "Val_GValue_copy(&out1)")
+
+(* ========================================================================= *)
 (* Test Suite *)
 (* ========================================================================= *)
 
@@ -151,4 +332,19 @@ let tests =
     Alcotest.test_case "Multiple out parameters" `Quick test_multiple_out_params;
     Alcotest.test_case "Out param not in OCaml input" `Quick
       test_out_param_no_ocaml_input;
+    Alcotest.test_case "Boxed record out-param is copied out" `Quick
+      test_boxed_record_out_param_copies;
+    Alcotest.test_case "GType-less record out-param is memdup'd out" `Quick
+      test_gtype_less_record_out_param_memdups;
+    Alcotest.test_case "Value-like record out-param is not double-copied"
+      `Quick test_value_like_record_out_param_unchanged;
+    Alcotest.test_case "InOut record copies through the pointer" `Quick
+      test_inout_record_param_copies_pointer_not_address;
+    Alcotest.test_case "Cross-namespace record out-param is copied out" `Quick
+      test_cross_namespace_record_out_param_copies;
+    Alcotest.test_case
+      "Cross-namespace value-like record out-param is not double-copied"
+      `Quick test_cross_namespace_value_like_record_out_param_unchanged;
+    Alcotest.test_case "GValue out-param conversion is unchanged" `Quick
+      test_gvalue_out_param_unchanged;
   ]

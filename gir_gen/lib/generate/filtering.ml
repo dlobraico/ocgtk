@@ -213,6 +213,19 @@ let is_free_method (meth : gir_method) =
 
 let is_copy_or_free meth = is_copy_method meth || is_free_method meth
 
+(* ========== Record converter shape ========== *)
+
+let is_non_opaque_record (record : gir_record) =
+  (not record.opaque) && not record.disguised
+
+(* A value-like record gets a COPYING converter (copy_<CType> via
+   g_boxed_copy or memcpy), so Val_<CType> owns a fresh heap copy. Every
+   other record's Val_<CType> ADOPTS the pointer it is handed — the
+   distinction every ownership decision about a record conversion hangs
+   on. Mirrored into cross-namespace references as [value_like]. *)
+let is_value_like_record (record : gir_record) =
+  is_non_opaque_record record && List.exists record.methods ~f:is_copy_method
+
 (* ========== Per-method emission predicate ========== *)
 
 (* Single source of truth for "should we drop this method from emission".

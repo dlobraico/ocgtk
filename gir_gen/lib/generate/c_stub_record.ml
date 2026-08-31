@@ -5,16 +5,14 @@ open Containers
 open StdLabels
 open Types
 
-(* Check if a record has a copy method, indicating it's a value-like record
-    that should be stack-allocated in C but heap-allocated in OCaml *)
+(* Value-like records (non-opaque with a copy method) get a COPYING
+   converter; everything else's Val_<CType> adopts. The predicates live in
+   [Filtering] so ownership decisions elsewhere share the same answer. *)
 let has_copy_method (record : gir_record) =
   List.exists record.methods ~f:C_stub_helpers.is_copy_method
 
-let is_non_opaque_record (record : gir_record) =
-  (not record.opaque) && not record.disguised
-
-let is_value_like_record (record : gir_record) =
-  is_non_opaque_record record && has_copy_method record
+let is_non_opaque_record = Filtering.is_non_opaque_record
+let is_value_like_record = Filtering.is_value_like_record
 
 (* Build the C call expression that wraps an owned pointer in an OCaml
    custom block. Records that expose glib:get-type are registered with

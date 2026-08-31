@@ -1552,7 +1552,12 @@ let generate_references gir_file output_file overrides_file =
             cr_name = rec_.record_name;
             cr_type =
               Crt_Record
-                { opaque = rec_.opaque; get_type_func = rec_.glib_get_type };
+                {
+                  opaque = rec_.opaque;
+                  get_type_func = rec_.glib_get_type;
+                  value_like =
+                    Gir_gen_lib.Generate.Filtering.is_value_like_record rec_;
+                };
             cr_c_type = rec_.c_type;
           }))
     @ List.map

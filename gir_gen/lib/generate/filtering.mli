@@ -61,6 +61,14 @@ val is_free_method : gir_method -> bool
    [is_copy_method m || is_free_method m]. *)
 val is_copy_or_free : gir_method -> bool
 
+(* True for a record that is neither opaque nor disguised. *)
+val is_non_opaque_record : gir_record -> bool
+
+(* True for a record whose generated Val_<CType> converter COPIES the
+   struct (non-opaque with a copy method). All other records' converters
+   ADOPT the pointer they are handed. *)
+val is_value_like_record : gir_record -> bool
+
 (* Check if a constructor has varargs *)
 val constructor_has_varargs : gir_constructor -> bool
 

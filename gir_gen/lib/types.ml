@@ -458,6 +458,11 @@ type cross_reference_type =
   | Crt_Record of {
       opaque : bool;
       get_type_func : string option; [@sexp.option]
+      (* The owning namespace generates a COPYING Val_<CType> converter for
+         this record (non-opaque with a copy method). When false the
+         converter ADOPTS the pointer it is handed, so a consumer holding
+         borrowed or stack-allocated memory must copy first. *)
+      value_like : bool; [@sexp.bool]
     }
   | Crt_Enum
   | Crt_Bitfield
