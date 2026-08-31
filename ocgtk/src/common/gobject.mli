@@ -53,6 +53,12 @@ external same : 'a obj -> 'b obj -> bool = "ml_gobject_same"
 val get_ref_count : 'a obj -> int
 (** Get reference count (for debugging) *)
 
+val ref_ : 'a obj -> unit
+(** Take one extra strong reference on the underlying GObject. The
+    wrapper does not track it: every [ref_] must be balanced by exactly
+    one {!unref} or the object leaks. Exists for tests and for handing a
+    reference to C code that will consume one. *)
+
 val unref : 'a obj -> unit
 (** Drop one strong reference from the underlying GObject, immediately.
 

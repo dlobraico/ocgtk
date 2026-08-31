@@ -36,6 +36,7 @@ external unsafe_cast : 'a obj -> 'b obj = "%identity"
 external coerce : 'a obj -> unit obj = "%identity"
 external same : 'a obj -> 'b obj -> bool = "ml_gobject_same"
 external get_ref_count : 'a obj -> int = "ml_g_object_get_ref_count"
+external ref_ : 'a obj -> unit = "ml_g_object_ref"
 external unref : 'a obj -> unit = "ml_g_object_unref"
 external run_dispose : 'a obj -> unit = "ml_g_object_run_dispose"
 

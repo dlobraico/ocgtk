@@ -143,3 +143,24 @@
    -I%{project_root}/src/common
    (:include %{project_root}/src/gtk/cflag-gtk4.sexp)))
  (libraries ocgtk.gtk ocgtk.pango ocgtk.common alcotest gtk_test_helpers))
+
+(test
+ (name test_refcounted_fundamentals)
+ (modules test_refcounted_fundamentals)
+ (foreign_stubs
+  (language c)
+  (names test_refcounted_fundamentals_stubs)
+  (flags
+   -I%{project_root}/src/common
+   (:include %{project_root}/src/gtk/cflag-gtk4.sexp)))
+ (libraries ocgtk.gtk ocgtk.common alcotest gtk_test_helpers))
+
+(test
+ (name test_text_buffer_leak)
+ (modules test_text_buffer_leak)
+ (libraries ocgtk.gtk ocgtk.common alcotest gtk_test_helpers))
+
+(test
+ (name test_dispose_controls)
+ (modules test_dispose_controls)
+ (libraries ocgtk.gtk ocgtk.common alcotest gtk_test_helpers))
