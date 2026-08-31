@@ -178,7 +178,16 @@ CAMLexport const void *ml_refcounted_ext_of_val(value v);
 
 #define Val_emptylist Val_int(0)
 
-/* Helper macro for option types */
+/* Helper macro for option types.
+ *
+ * DOUBLE-EVALUATION HAZARD: [ptr] is evaluated twice, so it must be a
+ * plain variable or a side-effect-free read — never an allocating or
+ * copying expression. Generated code keeps that contract: nullable
+ * transfer-full strings use the copy_string_g_free_option FUNCTION, and
+ * the record copy-out expressions (g_boxed_copy / g_memdup2) are only
+ * ever emitted on non-nullable paths (a by-value out-parameter has no
+ * NULL to represent). A future nullable adopting conversion must get a
+ * function twin like the string one, not this macro. */
 #define Val_option(ptr, wrapper) ((ptr) ? Val_some(wrapper(ptr)) : Val_none)
 
 /* ==================================================================== */

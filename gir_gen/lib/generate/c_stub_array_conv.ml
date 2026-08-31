@@ -355,53 +355,62 @@ module Array_conv = struct
           if is_pointer_array || is_value_type then "" else "&"
         in
 
+        (* The per-element conversion expression. A by-value record element
+           whose Val_<CType> converter ADOPTS must not be handed [&var[i]]:
+           for a stack array (fixed-size out-parameter,
+           graphene_rect_get_vertices) that is a read-after-return, and for
+           a heap array the element wraps an INTERIOR pointer of a block the
+           transfer-full cleanup then frees whole (gdk_display_map_keyval) —
+           a use-after-free plus a finalizer freeing memory it does not own
+           either way. Same rule as the scalar out-parameter path
+           ([C_stub_type_analysis.record_out_param_copy]): copy each element
+           before the adopting wrap; converters that already copy
+           (value-like records, primitives, enums) are untouched. *)
+        let element_conv_expr =
+          if is_gptr_array then
+            sprintf "%s((%s)%s[i])" element_tm.c_to_ml element_c_type data_var
+          else if String.equal addr_prefix "&" then
+            match
+              C_stub_type_analysis.record_out_param_copy ~ctx
+                array_info.element_type
+            with
+            | Some (C_stub_type_analysis.Record_copy_boxed get_type_func) ->
+                sprintf "%s(g_boxed_copy(%s(), &%s[i]))" element_tm.c_to_ml
+                  get_type_func data_var
+            | Some C_stub_type_analysis.Record_copy_memdup ->
+                let base = strip_const element_c_type in
+                sprintf "%s((%s*)g_memdup2(&%s[i], sizeof(%s)))"
+                  element_tm.c_to_ml base data_var base
+            | None -> sprintf "%s(&%s[i])" element_tm.c_to_ml data_var
+          else sprintf "%s(%s%s[i])" element_tm.c_to_ml addr_prefix data_var
+        in
+
         (* Inner body: array alloc + loop, WITHOUT the CAMLlocal1 declaration.
            Used inside the nullable else-branch where ml_array_var is already
            declared by CAMLlocal2. *)
         let inner_body_code =
-          if is_gptr_array then
-            sprintf
-              "%s\n\
-              \      %s = caml_alloc(%s, 0);\n\
-              \      for (int i = 0; i < %s; i++) {\n\
-              \        Store_field(%s, i, %s((%s)%s[i]));\n\
-              \      }"
-              length_code ml_array_var length_var length_var ml_array_var
-              element_tm.c_to_ml element_c_type data_var
-          else
-            sprintf
-              "%s\n\
-              \      %s = caml_alloc(%s, 0);\n\
-              \      for (int i = 0; i < %s; i++) {\n\
-              \        Store_field(%s, i, %s(%s%s[i]));\n\
-              \      }"
-              length_code ml_array_var length_var length_var ml_array_var
-              element_tm.c_to_ml addr_prefix data_var
+          sprintf
+            "%s\n\
+            \      %s = caml_alloc(%s, 0);\n\
+            \      for (int i = 0; i < %s; i++) {\n\
+            \        Store_field(%s, i, %s);\n\
+            \      }"
+            length_code ml_array_var length_var length_var ml_array_var
+            element_conv_expr
         in
 
         (* Inner conversion WITH CAMLlocal1: used in the non-nullable path where
            no outer CAMLlocal declaration exists for ml_array_var. *)
         let inner_conversion_code_with_local =
-          if is_gptr_array then
-            sprintf
-              "%s\n\
-              \    CAMLlocal1(%s);\n\
-              \    %s = caml_alloc(%s, 0);\n\
-              \    for (int i = 0; i < %s; i++) {\n\
-              \      Store_field(%s, i, %s((%s)%s[i]));\n\
-              \    }"
-              length_code ml_array_var ml_array_var length_var length_var
-              ml_array_var element_tm.c_to_ml element_c_type data_var
-          else
-            sprintf
-              "%s\n\
-              \    CAMLlocal1(%s);\n\
-              \    %s = caml_alloc(%s, 0);\n\
-              \    for (int i = 0; i < %s; i++) {\n\
-              \      Store_field(%s, i, %s(%s%s[i]));\n\
-              \    }"
-              length_code ml_array_var ml_array_var length_var length_var
-              ml_array_var element_tm.c_to_ml addr_prefix data_var
+          sprintf
+            "%s\n\
+            \    CAMLlocal1(%s);\n\
+            \    %s = caml_alloc(%s, 0);\n\
+            \    for (int i = 0; i < %s; i++) {\n\
+            \      Store_field(%s, i, %s);\n\
+            \    }"
+            length_code ml_array_var ml_array_var length_var length_var
+            ml_array_var element_conv_expr
         in
 
         (* Cleanup expression for non-nullable path (appended after the call) *)

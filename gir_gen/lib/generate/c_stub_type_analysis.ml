@@ -138,3 +138,58 @@ module Type_analysis = struct
       stack_allocated;
     }
 end
+
+(* How a by-value record must be copied before an ADOPTING Val_<CType>
+   converter may wrap it. Records with a COPYING converter (value-like:
+   Val_X = copy_X) need nothing — the converter itself copies. Every other
+   non-opaque record's Val_X ADOPTS the pointer, so handing it the address
+   of a stack local (scalar or fixed-size-array out-parameter) or an
+   interior pointer of a heap array is a read-after-return / use-after-free
+   AND a finalizer that frees memory it does not own: allocate-and-copy
+   first instead. Boxed records copy via g_boxed_copy; GType-less ones via
+   g_memdup2 (their finalizer is g_free).
+
+   Lives here (rather than in c_stub_helpers, which re-exports it) so that
+   the array element conversion in c_stub_array_conv can consult the same
+   rule without a dependency cycle. *)
+type record_out_copy = Record_copy_boxed of string | Record_copy_memdup
+
+let record_out_param_copy ~ctx (gir_type : gir_type) =
+  let namespace, name = Utils.name_to_parts ~ctx gir_type.name in
+  if String.equal namespace ctx.namespace.namespace_name then
+    match
+      Type_mappings.lookup_record ~records:ctx.records
+        ~lookup_str:gir_type.name
+    with
+    | Some (record, _, _) when not (Filtering.is_value_like_record record) -> (
+        (* Mirrors c_stub_record.val_ptr_call_for_record: with_type (boxed)
+           iff glib:get-type and not disguised, g_free-adopting otherwise. *)
+        match record.glib_get_type with
+        | Some get_type_func when not record.disguised ->
+            Some (Record_copy_boxed get_type_func)
+        | _ -> Some Record_copy_memdup)
+    | _ -> None
+  else
+    match StringMap.find_opt namespace ctx.cross_references with
+    | None -> None
+    | Some ncr -> (
+        match StringMap.find_opt name ncr.ncr_entities with
+        | Some
+            {
+              cr_type =
+                Crt_Record
+                  { opaque = false; get_type_func; value_like = false };
+              _;
+            } -> (
+            (* Crt_Record carries no [disguised] field, so unlike the
+               same-namespace arm this cannot exclude a disguised record
+               with a get_type. Unreachable by construction: a disguised
+               record has no complete C type, so it can never appear as a
+               by-value out-parameter or by-value array element — the only
+               callers of this function. If a caller with pointer-typed
+               inputs ever appears, mirror [disguised] into Crt_Record
+               first. *)
+            match get_type_func with
+            | Some f -> Some (Record_copy_boxed f)
+            | None -> Some Record_copy_memdup)
+        | _ -> None)
