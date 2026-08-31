@@ -1121,12 +1121,17 @@ let test_refcounted_ctor_never_sinks () =
     (contains
        (refcounted_ctor_code ~transfer:Gir_gen_lib.Types.TransferFull)
        "_ref");
+  (* A transfer-none annotation on a fundamental's constructor is a GIR
+     annotation bug (gsk_fill_node_new, gsk_stroke_node_new): the return
+     is a new reference the caller owns. Taking one more on the
+     annotation's word would leak every such node; sinking would be an
+     invalid G_OBJECT cast. Adopt plainly. *)
   let transfer_none_code =
     refcounted_ctor_code ~transfer:Gir_gen_lib.Types.TransferNone
   in
   Alcotest.(check bool)
-    "a transfer-none-annotated one refs with the type's own function" true
-    (contains transfer_none_code "gtk_expression_ref((GtkExpression*)obj)");
+    "a transfer-none-annotated one is adopted plainly (no extra ref)" false
+    (contains transfer_none_code "gtk_expression_ref");
   Alcotest.(check bool)
     "and never g_object_ref_sink" false
     (contains transfer_none_code "g_object_ref_sink")
