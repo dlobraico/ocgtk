@@ -414,44 +414,61 @@ let nullable_ml_to_c_expr ~var ~(gir_type : gir_type) ~(mapping : type_mapping)
        reaching here"
   else
     (* Check for string types with transfer-ownership="full" - need to copy to mutable buffer *)
+    let plain () =
+      (* Normal case - no copy needed *)
+      if not gir_type.nullable then sprintf "%s(%s)" mapping.ml_to_c var
+      else
+        match gir_type with
+        | { c_type; _ } when is_string_type c_type ->
+            sprintf "String_option_val(%s)" var
+        | { c_type = Some c_type; _ }
+          when String.length c_type > 0
+               && String.equal
+                    (String.sub c_type ~pos:(String.length c_type - 1) ~len:1)
+                    "*" ->
+            sprintf "Option_val(%s, %s, NULL)" var mapping.ml_to_c
+        | _ -> sprintf "%s(%s)" mapping.ml_to_c var
+    in
     match gir_type.transfer_ownership with
     | TransferFull when is_string_type gir_type.c_type ->
         (* String with transfer-full: copy to mutable buffer before passing *)
         if not gir_type.nullable then sprintf "String_copy(%s)" var
         else sprintf "String_option_val(String_copy(%s))" var
-    | (TransferFull | TransferFloating)
-      when match mapping.transfer_strategy with
-           | Ts_gobject -> true
-           | Ts_none | Ts_boxed _ | Ts_gvariant -> false ->
-        (* GObject in-parameter the callee takes ownership of
-           (score-library-eqr follow-up: gtk_widget_add_controller is the
-           canonical case). The OCaml wrapper's finalizer keeps dropping
-           its own reference, so hand the callee a NEW one — passing the
-           wrapper's only ref made widget teardown + wrapper GC double-drop
-           it (GTK_IS_EVENT_CONTROLLER criticals, segfaults). The nullable
-           form re-reads the pure Option_val expression rather than
-           introducing a statement expression. *)
-        if not gir_type.nullable then
-          sprintf "g_object_ref(%s(%s))" mapping.ml_to_c var
-        else
-          sprintf "(Option_val(%s, %s, NULL) ? g_object_ref(Option_val(%s, %s, NULL)) : NULL)"
-            var mapping.ml_to_c var mapping.ml_to_c
-    | TransferNone | TransferContainer | TransferFloating | TransferFull -> (
-        if
-          (* Normal case - no copy needed *)
-          not gir_type.nullable
-        then sprintf "%s(%s)" mapping.ml_to_c var
-        else
-          match gir_type with
-          | { c_type; _ } when is_string_type c_type ->
-              sprintf "String_option_val(%s)" var
-          | { c_type = Some c_type; _ }
-            when String.length c_type > 0
-                 && String.equal
-                      (String.sub c_type ~pos:(String.length c_type - 1) ~len:1)
-                      "*" ->
-              sprintf "Option_val(%s, %s, NULL)" var mapping.ml_to_c
-          | _ -> sprintf "%s(%s)" mapping.ml_to_c var)
+    | TransferFull | TransferFloating -> (
+        match mapping.transfer_strategy with
+        | Ts_gobject ->
+            (* GObject in-parameter the callee takes ownership of
+               (score-library-eqr follow-up: gtk_widget_add_controller is the
+               canonical case). The OCaml wrapper's finalizer keeps dropping
+               its own reference, so hand the callee a NEW one — passing the
+               wrapper's only ref made widget teardown + wrapper GC double-drop
+               it (GTK_IS_EVENT_CONTROLLER criticals, segfaults). The nullable
+               form re-reads the pure Option_val expression rather than
+               introducing a statement expression. *)
+            if not gir_type.nullable then
+              sprintf "g_object_ref(%s(%s))" mapping.ml_to_c var
+            else
+              sprintf
+                "(Option_val(%s, %s, NULL) ? g_object_ref(Option_val(%s, %s, \
+                 NULL)) : NULL)"
+                var mapping.ml_to_c var mapping.ml_to_c
+        | Ts_refcounted { rf_root_c_type; rf_ref_fn; _ } ->
+            (* Same hazard, but the type is a ref-counted non-GObject
+               fundamental: g_object_ref would be an invalid G_OBJECT cast
+               (gtk_string_filter_new taking a GtkExpression is the
+               canonical case). Use the hierarchy root's own ref, typed
+               against the root C type. *)
+            if not gir_type.nullable then
+              sprintf "%s((%s*)%s(%s))" rf_ref_fn rf_root_c_type
+                mapping.ml_to_c var
+            else
+              sprintf
+                "(Option_val(%s, %s, NULL) ? %s((%s*)Option_val(%s, %s, \
+                 NULL)) : NULL)"
+                var mapping.ml_to_c rf_ref_fn rf_root_c_type var
+                mapping.ml_to_c
+        | Ts_none | Ts_boxed _ | Ts_gvariant -> plain ())
+    | TransferNone | TransferContainer -> plain ()
 
 (* Re-export forward declaration helper *)
 let generate_forward_decl_section = Forward_decl.generate_section

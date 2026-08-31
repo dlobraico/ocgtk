@@ -298,6 +298,16 @@ let generate_ref_sink_stmt ~transfer_ownership (mapping : Types.type_mapping) =
       | Types.TransferNone -> "\nif (result) g_variant_ref(result);"
       | Types.TransferFull | Types.TransferContainer | Types.TransferFloating ->
           "")
+  | Types.Ts_refcounted { rf_root_c_type; rf_ref_fn; _ } -> (
+      (* Ref-counted non-GObject fundamental: a borrowed return takes a
+         reference with the type's own ref function (g_object_ref_sink
+         would be an invalid G_OBJECT cast), typed against the hierarchy
+         root. These types have no floating state, so TransferFloating
+         takes the same reference. *)
+      match transfer_ownership with
+      | Types.TransferNone | Types.TransferFloating ->
+          sprintf "\nif (result) %s((%s*)result);" rf_ref_fn rf_root_c_type
+      | Types.TransferFull | Types.TransferContainer -> "")
   | Types.Ts_none -> ""
 
 (* [handle_void_return ~c_name ~args ~out_array_conv_code ~out_array_cleanup_list]

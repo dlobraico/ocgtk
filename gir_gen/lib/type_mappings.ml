@@ -16,9 +16,17 @@ let calculate_layer2_class ~class_module ~class_name =
 
 (** Map a cross-namespace type reference to a type mapping. This function is
     used to convert a cross-reference to a type mapping.*)
-let map_cross_reference_to_type_mapping ~ctx:_ ~namespace
+let map_cross_reference_to_type_mapping ~ctx ~namespace
     (cr : cross_reference_entity) : type_mapping =
   let external_namespace = Utils.external_namespace_to_module_name namespace in
+  (* Ancestry for the ref-counted-fundamental check is walked within the
+     referenced namespace's own entity map. *)
+  let refcounted_of_cross_ref cr =
+    match StringMap.find_opt namespace ctx.cross_references with
+    | None -> Refcounted_fundamentals.of_c_type cr.cr_c_type
+    | Some ncr ->
+        Refcounted_fundamentals.of_cross_ref ~entities:ncr.ncr_entities cr
+  in
 
   {
     ocaml_type =
@@ -81,7 +89,10 @@ let map_cross_reference_to_type_mapping ~ctx:_ ~namespace
           false);
     transfer_strategy =
       (match cr.cr_type with
-      | Crt_Class _ | Crt_Interface -> Ts_gobject
+      | Crt_Class _ | Crt_Interface -> (
+          match refcounted_of_cross_ref cr with
+          | Some info -> Ts_refcounted info
+          | None -> Ts_gobject)
       | Crt_Record { get_type_func = Some f; _ } -> Ts_boxed f
       | Crt_Enum | Crt_Bitfield | Crt_Constant
       | Crt_Record { get_type_func = None; _ } ->
@@ -618,7 +629,12 @@ let find_class_mapping ~ctx ~lookup_str =
       ml_to_c = sprintf "%s_val" cls.c_type;
       c_type = cls.c_type;
       is_value_type_record = false;
-      transfer_strategy = Ts_gobject;
+      transfer_strategy =
+        (match
+           Refcounted_fundamentals.of_class ~classes:ctx.classes cls
+         with
+        | Some info -> Ts_refcounted info
+        | None -> Ts_gobject);
     }
 
 (** Attempt to find an interface mapping in the context in the current namespace

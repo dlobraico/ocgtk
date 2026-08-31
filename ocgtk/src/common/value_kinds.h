@@ -29,6 +29,7 @@ extern struct custom_operations ocgtk_gvariant_type_ops; /* "ocgtk.gvariant_type
 extern struct custom_operations ocgtk_gbytes_ops;        /* "ocgtk.gbytes"        */
 extern struct custom_operations ocgtk_gvalue_ops;        /* "ocgtk.gvalue"        */
 extern struct custom_operations ocgtk_gclosure_ops;      /* "ocgtk.gclosure"      */
+extern struct custom_operations ocgtk_refcounted_ops;    /* "ocgtk.refcounted"    */
 
 typedef enum {
     OCGTK_KIND_INT,            /* Is_long(v) */
@@ -39,12 +40,15 @@ typedef enum {
     OCGTK_KIND_GBYTES,
     OCGTK_KIND_GVALUE,
     OCGTK_KIND_GCLOSURE,
+    OCGTK_KIND_REFCOUNTED,     /* ref-counted non-GObject fundamental
+                                  (GtkExpression, GskRenderNode, GdkEvent,
+                                  GParamSpec-rooted types) */
     OCGTK_KIND_OPAQUE_BLOCK    /* a heap block that is not one of ours */
 } ocgtk_kind;
 
 /* Classify an arbitrary OCaml value.
  * INT is fast-pathed via Is_long; other kinds dispatch on
- * Custom_ops_val pointer identity against the seven registered ops
+ * Custom_ops_val pointer identity against the eight registered ops
  * structs above. Safe to call on any value without crashing. */
 ocgtk_kind ocgtk_classify(value v);
 

@@ -76,6 +76,13 @@ let element_converter_name ~(ctx : generation_context)
                   Some
                     (sprintf "%s(g_variant_ref((GVariant*)_tmp->data))"
                        tm.c_to_ml)
+              | Ts_refcounted { rf_root_c_type; rf_ref_fn; _ } ->
+                  (* Ref-counted non-GObject fundamental: take a reference
+                     with its own ref function, typed against the
+                     hierarchy root. *)
+                  Some
+                    (sprintf "%s((%s)%s((%s*)_tmp->data))" tm.c_to_ml cast
+                       rf_ref_fn rf_root_c_type)
               | Ts_none
                 when (not tm.is_value_type_record)
                      && Option.map_or ~default:false

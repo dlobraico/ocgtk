@@ -218,6 +218,21 @@ let generate_c_constructor ~ctx ~c_type ~class_name (ctor : gir_constructor) =
         | Types.TransferNone | Types.TransferFloating ->
             sprintf "\nif (%s) g_object_ref_sink(%s);" var_name var_name
         | Types.TransferFull | Types.TransferContainer -> "")
+    | Some
+        {
+          transfer_strategy =
+            Types.Ts_refcounted { rf_root_c_type; rf_ref_fn; _ };
+          _;
+        } -> (
+        (* Ref-counted non-GObject fundamental: never sink (there is no
+           floating state to claim, and g_object_ref_sink would be an
+           invalid G_OBJECT cast). A transfer-none annotation still means
+           the wrapper must own a reference of its own. *)
+        match ctor.ctor_return_transfer with
+        | Types.TransferNone | Types.TransferFloating ->
+            sprintf "\nif (%s) %s((%s*)%s);" var_name rf_ref_fn rf_root_c_type
+              var_name
+        | Types.TransferFull | Types.TransferContainer -> "")
     | _ -> ""
   in
 

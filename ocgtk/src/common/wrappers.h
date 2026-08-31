@@ -139,6 +139,26 @@ CAMLexport const void* ml_gobject_ext_of_val(value val);
 CAMLexport value ml_gobject_val_of_ext_option(const void *gobject);
 
 /* ==================================================================== */
+/* Ref-counted non-GObject fundamentals                                 */
+/* ==================================================================== */
+
+/* Wrap a ref-counted fundamental (GtkExpression, GskRenderNode, GdkEvent,
+ * GParamSpec-rooted types) in a custom block whose finalizer calls the
+ * TYPE'S OWN unref — g_object_unref on these is an invalid G_OBJECT cast.
+ * Like ml_gobject_val_of_ext, no reference is taken here: the caller
+ * hands over one it owns, taking one first with the type's own ref
+ * function for borrowed pointers. */
+CAMLexport value ml_refcounted_val_of_ext(const void *ptr,
+                                          GDestroyNotify unref);
+
+/* Nullable variant - returns Val_none for NULL */
+CAMLexport value ml_refcounted_val_of_ext_option(const void *ptr,
+                                                 GDestroyNotify unref);
+
+/* Extract the wrapped pointer. Raises Failure on any other block kind. */
+CAMLexport const void *ml_refcounted_ext_of_val(value v);
+
+/* ==================================================================== */
 /* OCaml Value Helpers */
 /* ==================================================================== */
 

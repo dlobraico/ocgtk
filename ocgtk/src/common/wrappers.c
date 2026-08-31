@@ -223,6 +223,115 @@ CAMLexport value ml_gobject_val_of_ext_option(const void *gobject) {
     CAMLreturn(some);
 }
 
+/* ==================================================================== */
+/* Ref-counted non-GObject fundamentals                                 */
+/* ==================================================================== */
+
+/* GtkExpression, GskRenderNode, GdkEvent and GParamSpec-rooted types are
+ * ref-counted GTypeInstance hierarchies that are NOT GObjects: every
+ * g_object_unref(G_OBJECT(ptr)) on one is an invalid cast. The custom
+ * block captures the type's own unref alongside the pointer, so the
+ * finalizer releases the reference the wrapper owns with the right
+ * function. The pointer is the FIRST payload word, matching the gobject
+ * block's layout. */
+typedef struct {
+    void *ptr;
+    GDestroyNotify unref;
+} refcounted_box;
+
+static void finalize_refcounted(value v) {
+    refcounted_box *box = (refcounted_box*)Data_custom_val(v);
+    if (box->ptr == NULL || box->unref == NULL) return;
+    /* An unref can be the last one and run arbitrary teardown — e.g. a
+     * GtkObjectExpression drops its watched GObject. Same re-entry hazard
+     * as finalize_gobject, same guard. */
+    ocgtk_gobject_finalizer_depth++;
+    box->unref(box->ptr);
+    ocgtk_gobject_finalizer_depth--;
+}
+
+/* Pointer-identity compare/hash, mirroring the gobject block. */
+static int compare_refcounted(value a, value b) {
+    uintptr_t pa = (uintptr_t)((refcounted_box*)Data_custom_val(a))->ptr;
+    uintptr_t pb = (uintptr_t)((refcounted_box*)Data_custom_val(b))->ptr;
+    if (pa == pb) return 0;
+    return (pa < pb) ? -1 : 1;
+}
+
+static intnat hash_refcounted(value v) {
+    uintptr_t p = (uintptr_t)((refcounted_box*)Data_custom_val(v))->ptr;
+#if UINTPTR_MAX > 0xFFFFFFFFu
+    return (intnat)((p ^ (p >> 32)) & 0x7FFFFFFFu);
+#else
+    return (intnat)(p & 0x7FFFFFFFu);
+#endif
+}
+
+struct custom_operations ocgtk_refcounted_ops = {
+    "ocgtk.refcounted",
+    finalize_refcounted,
+    compare_refcounted,
+    hash_refcounted,
+    custom_serialize_default,
+    custom_deserialize_default,
+    custom_compare_ext_default,
+    custom_fixed_length_default
+};
+
+CAMLexport value ml_refcounted_val_of_ext(const void *ptr, GDestroyNotify unref) {
+    CAMLparam0();
+    CAMLlocal1(v);
+
+    if (ptr == NULL)
+        caml_failwith("ml_refcounted_val_of_ext: NULL pointer");
+
+    /* Like ml_gobject_val_of_ext, the block does not take a reference —
+     * the caller hands over one it owns (transfer-full), or takes one
+     * first with the type's own ref function. */
+    v = caml_alloc_custom(&ocgtk_refcounted_ops, sizeof(refcounted_box), 0, 1);
+    refcounted_box *box = (refcounted_box*)Data_custom_val(v);
+    box->ptr = (void*)ptr;
+    box->unref = unref;
+
+    CAMLreturn(v);
+}
+
+CAMLexport value ml_refcounted_val_of_ext_option(const void *ptr,
+                                                 GDestroyNotify unref) {
+    CAMLparam0();
+    CAMLlocal1(some);
+
+    if (ptr == NULL)
+        CAMLreturn(Val_none);
+
+    some = caml_alloc(1, 0);
+    Store_field(some, 0, ml_refcounted_val_of_ext(ptr, unref));
+    CAMLreturn(some);
+}
+
+CAMLexport const void *ml_refcounted_ext_of_val(value v) {
+    CAMLparam1(v);
+
+    if (Tag_val(v) != Custom_tag ||
+        Custom_ops_val(v) != &ocgtk_refcounted_ops) {
+        const char *actual =
+            (Tag_val(v) == Custom_tag)
+            ? Custom_ops_val(v)->identifier
+            : "non-custom block";
+        char msg[192];
+        snprintf(msg, sizeof(msg),
+            "ml_refcounted_ext_of_val: expected refcounted custom block, got %s",
+            actual);
+        caml_failwith(msg);
+    }
+
+    const refcounted_box *box = (const refcounted_box*)Data_custom_val(v);
+    if (box->ptr == NULL)
+        caml_failwith("ml_refcounted_ext_of_val: NULL pointer");
+
+    CAMLreturnT(const void*, box->ptr);
+}
+
 /* ========================================================================= */
 /* Error Handling - Result type support for GError                          */
 /* ========================================================================= */
@@ -251,7 +360,7 @@ value Res_Error(value v) {
 
 /* Returns the kind of an arbitrary OCaml value.
  * Fast path: Is_long for immediates. Custom blocks dispatch by ops-pointer
- * identity against the seven registered structs. Any other heap block
+ * identity against the eight registered structs. Any other heap block
  * returns OCGTK_KIND_OPAQUE_BLOCK. Safe to call on any value. */
 CAMLprim value caml_ocgtk_classify(value v)
 {
@@ -273,6 +382,7 @@ ocgtk_kind ocgtk_classify(value v)
         if (ops == &ocgtk_gbytes_ops)        return OCGTK_KIND_GBYTES;
         if (ops == &ocgtk_gvalue_ops)        return OCGTK_KIND_GVALUE;
         if (ops == &ocgtk_gclosure_ops)      return OCGTK_KIND_GCLOSURE;
+        if (ops == &ocgtk_refcounted_ops)    return OCGTK_KIND_REFCOUNTED;
     }
 
     return OCGTK_KIND_OPAQUE_BLOCK;

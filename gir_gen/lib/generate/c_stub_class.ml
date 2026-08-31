@@ -50,11 +50,26 @@ let generate_forward_decls ~namespace_prefix ~classes ~interfaces =
           (emit_version_guard_open buf ~namespace:namespace_prefix)
           cls.version;
         bprintf buf "#ifndef Val_%s\n" cls.c_type;
-        bprintf buf "#define %s_val(val) ((%s*)ml_gobject_ext_of_val(val))\n"
-          cls.c_type cls.c_type;
-        bprintf buf
-          "#define Val_%s(obj) ((value)(ml_gobject_val_of_ext(obj)))\n"
-          cls.c_type;
+        (match Refcounted_fundamentals.of_class ~classes cls with
+        | Some { rf_unref_fn; _ } ->
+            (* Ref-counted non-GObject fundamental: the wrapper's finalizer
+               must call the type's own unref — g_object_unref(G_OBJECT(p))
+               is an invalid cast plus a leak. ml_refcounted_val_of_ext
+               captures the unref alongside the pointer. *)
+            bprintf buf
+              "#define %s_val(val) ((%s*)ml_refcounted_ext_of_val(val))\n"
+              cls.c_type cls.c_type;
+            bprintf buf
+              "#define Val_%s(obj) ((value)(ml_refcounted_val_of_ext((obj), \
+               (GDestroyNotify)%s)))\n"
+              cls.c_type rf_unref_fn
+        | None ->
+            bprintf buf
+              "#define %s_val(val) ((%s*)ml_gobject_ext_of_val(val))\n"
+              cls.c_type cls.c_type;
+            bprintf buf
+              "#define Val_%s(obj) ((value)(ml_gobject_val_of_ext(obj)))\n"
+              cls.c_type);
         bprintf buf "#endif /* Val_%s */\n\n" cls.c_type;
         Option.iter (fun _ -> Buffer.add_string buf "#endif\n") cls.version;
         Option.iter

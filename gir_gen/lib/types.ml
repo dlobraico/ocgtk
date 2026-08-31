@@ -432,6 +432,23 @@ and transfer_strategy =
       (** [GVariant]: emit [g_variant_ref(result)] for transfer-none returns.
           GVariant is ref-counted but uses its own API rather than the generic
           boxed interface. *)
+  | Ts_refcounted of refcounted_fundamental
+      (** A ref-counted fundamental type that is NOT a GObject
+          ([GtkExpression], [GskRenderNode], [GdkEvent], [GParamSpec]-rooted
+          types): it has its own ref/unref pair, and every [g_object_ref] /
+          [g_object_ref_sink] / [g_object_unref] on it is an invalid
+          [G_OBJECT] cast. The wrapper adopts through
+          [ml_refcounted_val_of_ext] with the type's own unref as
+          finalizer. *)
+
+and refcounted_fundamental = {
+  rf_root_c_type : string;
+      (** C type of the hierarchy root the ref/unref pair is typed against,
+          e.g. ["GskRenderNode"] for every render-node subclass — casts in
+          generated calls use it. *)
+  rf_ref_fn : string;  (** e.g. ["gsk_render_node_ref"] *)
+  rf_unref_fn : string;  (** e.g. ["gsk_render_node_unref"] *)
+}
 
 type gir_namespace = {
   namespace_name : string;

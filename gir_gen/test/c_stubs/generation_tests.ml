@@ -982,6 +982,216 @@ let test_transfer_full_string_out_param_freed () =
     (contains code "copy_string_g_free(out1)")
 
 (* ========================================================================= *)
+(* Ref-counted non-GObject fundamentals (GtkExpression, GskRenderNode,
+   GdkEvent, GParamSpec-rooted). Every g_object_ref / g_object_ref_sink /
+   g_object_unref on one is an invalid G_OBJECT cast: the generator must
+   use the hierarchy root's own ref/unref, resolved through the ancestry
+   table in Refcounted_fundamentals. *)
+(* ========================================================================= *)
+
+let ctx_with_expression_classes () =
+  let ctx = create_test_context () in
+  let expression =
+    Type_factory.make_gir_class ~class_name:"Expression"
+      ~c_type:"GtkExpression" ()
+  in
+  let closure_expression =
+    Type_factory.make_gir_class ~class_name:"ClosureExpression"
+      ~c_type:"GtkClosureExpression" ~parent:"Expression" ()
+  in
+  {
+    ctx with
+    Gir_gen_lib.Types.classes =
+      ctx.Gir_gen_lib.Types.classes @ [ expression; closure_expression ];
+  }
+
+let expression_param_code ~type_name ~c_type ~transfer =
+  let ctx = ctx_with_expression_classes () in
+  let param_type =
+    make_gir_type ~name:type_name ~c_type ~transfer_ownership:transfer ()
+  in
+  let meth =
+    make_gir_method ~method_name:"set_expression"
+      ~c_identifier:"gtk_string_filter_set_expression"
+      ~return_type:(make_gir_type ~name:"none" ~c_type:"void" ())
+      ~parameters:[ make_gir_param ~param_name:"expression" ~param_type () ]
+      ()
+  in
+  Gir_gen_lib.Generate.C_stub_method.generate_c_method ~ctx
+    ~c_type:"GtkStringFilter" meth "StringFilter"
+
+let test_refcounted_transfer_full_param_uses_own_ref () =
+  let code =
+    expression_param_code ~type_name:"Expression" ~c_type:"GtkExpression*"
+      ~transfer:Gir_gen_lib.Types.TransferFull
+  in
+  Alcotest.(check bool)
+    "transfer-full GtkExpression param takes the type's own ref" true
+    (contains code
+       "gtk_expression_ref((GtkExpression*)GtkExpression_val(arg1))");
+  Alcotest.(check bool)
+    "and never g_object_ref (invalid cast)" false
+    (contains code "g_object_ref")
+
+let test_refcounted_subclass_param_resolves_through_ancestry () =
+  let code =
+    expression_param_code ~type_name:"ClosureExpression"
+      ~c_type:"GtkClosureExpression*" ~transfer:Gir_gen_lib.Types.TransferFull
+  in
+  Alcotest.(check bool)
+    "a subclass resolves to the root's ref through the parent chain" true
+    (contains code "gtk_expression_ref((GtkExpression*)")
+
+let expression_return_code ~transfer =
+  let ctx = ctx_with_expression_classes () in
+  let return_type =
+    make_return_type ~name:"Expression" ~c_type:(Some "GtkExpression*")
+      ~transfer_ownership:transfer ()
+  in
+  let meth =
+    make_gir_method ~method_name:"get_expression"
+      ~c_identifier:"gtk_drop_down_get_expression" ~return_type ()
+  in
+  Gir_gen_lib.Generate.C_stub_method.generate_c_method ~ctx
+    ~c_type:"GtkDropDown" meth "DropDown"
+
+let test_refcounted_borrowed_return_uses_own_ref () =
+  let code = expression_return_code ~transfer:Gir_gen_lib.Types.TransferNone in
+  Alcotest.(check bool)
+    "borrowed GtkExpression return takes the type's own ref" true
+    (contains code "if (result) gtk_expression_ref((GtkExpression*)result);");
+  Alcotest.(check bool)
+    "and never g_object_ref_sink (invalid cast; sink also steals a float)"
+    false
+    (contains code "g_object_ref_sink")
+
+let test_refcounted_owned_return_adopted_plainly () =
+  let code = expression_return_code ~transfer:Gir_gen_lib.Types.TransferFull in
+  Alcotest.(check bool)
+    "an owned GtkExpression return is adopted without an extra ref" false
+    (contains code "gtk_expression_ref")
+
+let refcounted_ctor_code ~transfer =
+  let ctx = ctx_with_expression_classes () in
+  let ctor =
+    make_gir_constructor ~ctor_name:"new"
+      ~c_identifier:"gtk_closure_expression_new" ~ctor_return_transfer:transfer
+      ()
+  in
+  Gir_gen_lib.Generate.C_stub_constructor.generate_c_constructor ~ctx
+    ~c_type:"GtkClosureExpression" ~class_name:"ClosureExpression" ctor
+
+let test_refcounted_ctor_never_sinks () =
+  Alcotest.(check bool)
+    "a transfer-full fundamental constructor takes no extra ref" false
+    (contains
+       (refcounted_ctor_code ~transfer:Gir_gen_lib.Types.TransferFull)
+       "_ref");
+  let transfer_none_code =
+    refcounted_ctor_code ~transfer:Gir_gen_lib.Types.TransferNone
+  in
+  Alcotest.(check bool)
+    "a transfer-none-annotated one refs with the type's own function" true
+    (contains transfer_none_code "gtk_expression_ref((GtkExpression*)obj)");
+  Alcotest.(check bool)
+    "and never g_object_ref_sink" false
+    (contains transfer_none_code "g_object_ref_sink")
+
+let test_refcounted_forward_decls_use_own_unref () =
+  let classes =
+    [
+      Type_factory.make_gir_class ~class_name:"RenderNode"
+        ~c_type:"GskRenderNode" ();
+      Type_factory.make_gir_class ~class_name:"ColorNode"
+        ~c_type:"GskColorNode" ~parent:"RenderNode" ();
+      Type_factory.make_gir_class ~class_name:"Renderer" ~c_type:"GskRenderer"
+        ();
+    ]
+  in
+  let decls =
+    Gir_gen_lib.Generate.C_stub_class.generate_forward_decls
+      ~namespace_prefix:"Gsk" ~classes ~interfaces:[]
+  in
+  Alcotest.(check bool)
+    "a render-node subclass wraps through ml_refcounted_val_of_ext with the \
+     root's unref"
+    true
+    (contains decls
+       "#define Val_GskColorNode(obj) \
+        ((value)(ml_refcounted_val_of_ext((obj), \
+        (GDestroyNotify)gsk_render_node_unref)))");
+  Alcotest.(check bool)
+    "and extracts through ml_refcounted_ext_of_val" true
+    (contains decls
+       "#define GskColorNode_val(val) \
+        ((GskColorNode*)ml_refcounted_ext_of_val(val))");
+  Alcotest.(check bool)
+    "a plain GObject class keeps the gobject wrapper" true
+    (contains decls
+       "#define Val_GskRenderer(obj) ((value)(ml_gobject_val_of_ext(obj)))")
+
+let test_param_spec_expression_keyed_by_own_c_type () =
+  let classes =
+    [
+      Type_factory.make_gir_class ~class_name:"ParamSpecExpression"
+        ~c_type:"GtkParamSpecExpression" ~parent:"GObject.ParamSpec" ();
+    ]
+  in
+  let decls =
+    Gir_gen_lib.Generate.C_stub_class.generate_forward_decls
+      ~namespace_prefix:"Gtk" ~classes ~interfaces:[]
+  in
+  Alcotest.(check bool)
+    "GtkParamSpecExpression finalizes with g_param_spec_unref" true
+    (contains decls "(GDestroyNotify)g_param_spec_unref")
+
+let test_refcounted_cross_namespace_return () =
+  (* Gtk referencing Gdk.Event: the ancestry walk happens in the Gdk
+     entity map — a KeyEvent-typed borrowed return must take gdk_event_ref
+     through its parent chain. *)
+  let ctx = create_test_context () in
+  let event_entity =
+    make_cross_reference_entity ~cr_name:"Event"
+      ~cr_type:(Crt_Class { parent = None; implements = [] })
+      ~cr_c_type:"GdkEvent" ()
+  in
+  let key_event_entity =
+    make_cross_reference_entity ~cr_name:"KeyEvent"
+      ~cr_type:(Crt_Class { parent = Some "Event"; implements = [] })
+      ~cr_c_type:"GdkKeyEvent" ()
+  in
+  let entities =
+    Gir_gen_lib.Types.StringMap.add "KeyEvent" key_event_entity
+      (Gir_gen_lib.Types.StringMap.add "Event" event_entity
+         Gir_gen_lib.Types.StringMap.empty)
+  in
+  let ctx =
+    {
+      ctx with
+      Gir_gen_lib.Types.cross_references =
+        make_cross_reference_map [ Helpers.make_ncr "Gdk" entities ];
+    }
+  in
+  let return_type =
+    make_return_type ~name:"Gdk.KeyEvent" ~c_type:(Some "GdkKeyEvent*")
+      ~transfer_ownership:Gir_gen_lib.Types.TransferNone ()
+  in
+  let meth =
+    make_gir_method ~method_name:"get_current_event"
+      ~c_identifier:"gtk_event_controller_get_current_event" ~return_type ()
+  in
+  let code =
+    Gir_gen_lib.Generate.C_stub_method.generate_c_method ~ctx
+      ~c_type:"GtkEventController" meth "EventController"
+  in
+  Alcotest.(check bool)
+    "a borrowed cross-namespace GdkKeyEvent return takes gdk_event_ref" true
+    (contains code "if (result) gdk_event_ref((GdkEvent*)result);");
+  Alcotest.(check bool)
+    "and never g_object_ref_sink" false
+    (contains code "g_object_ref_sink")
+
+(* ========================================================================= *)
 (* GList return element ownership (score-library-ole) *)
 (* ========================================================================= *)
 
@@ -1252,6 +1462,23 @@ let tests =
       test_transfer_none_string_return_not_freed;
     Alcotest.test_case "transfer-full char* out-param is freed" `Quick
       test_transfer_full_string_out_param_freed;
+    (* Ref-counted non-GObject fundamentals *)
+    Alcotest.test_case "refcounted transfer-full param uses own ref" `Quick
+      test_refcounted_transfer_full_param_uses_own_ref;
+    Alcotest.test_case "refcounted subclass resolves through ancestry" `Quick
+      test_refcounted_subclass_param_resolves_through_ancestry;
+    Alcotest.test_case "refcounted borrowed return uses own ref" `Quick
+      test_refcounted_borrowed_return_uses_own_ref;
+    Alcotest.test_case "refcounted owned return adopted plainly" `Quick
+      test_refcounted_owned_return_adopted_plainly;
+    Alcotest.test_case "refcounted constructor never sinks" `Quick
+      test_refcounted_ctor_never_sinks;
+    Alcotest.test_case "refcounted forward decls use own unref" `Quick
+      test_refcounted_forward_decls_use_own_unref;
+    Alcotest.test_case "ParamSpecExpression keyed by own c_type" `Quick
+      test_param_spec_expression_keyed_by_own_c_type;
+    Alcotest.test_case "refcounted cross-namespace return uses own ref" `Quick
+      test_refcounted_cross_namespace_return;
     (* GList element ownership (score-library-ole) *)
     Alcotest.test_case "List transfer-container ref_sinks elements" `Quick
       test_list_borrowed_gobject_elements_ref_sink;
