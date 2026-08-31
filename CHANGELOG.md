@@ -61,6 +61,46 @@ covered too.
   reference before they are wrapped (21 sites), and 279 constructors over a
   plain `GObject` no longer `g_object_ref_sink` a reference the constructor
   already transferred.
+- **By-value record out-parameters no longer point into a destroyed stack
+  frame.** 202 stubs (all of graphene, `GdkRectangle`, `PangoRectangle`)
+  wrapped the *address* of a C stack local through an adopting converter —
+  every later read was a read-after-return, and the finalizer freed stack
+  memory. They now allocate-and-copy on the way out (`g_boxed_copy`, or
+  `g_memdup2` for GType-less records). The two `PangoRectangle` inout sites
+  additionally wrapped a `PangoRectangle**` as a rectangle; also fixed.
+- **Transfer-full `char*` returns and out-parameters are freed once copied**
+  (85 sites). Every whole-buffer read of a `GtkTextBuffer` leaked its C
+  string — ~1 MB per read of a 1 MB buffer, unreclaimable — as did
+  `get_slice`, the `GtkTextIter` text getters, and every other owned string
+  return.
+- **Ref-counted non-GObject fundamentals get their own ref/unref.**
+  `GtkExpression`, `GskRenderNode` and `GdkEvent` (plus their ~50 subclasses
+  and `GtkParamSpecExpression`) are not GObjects; wrapping them through the
+  GObject helpers made every finalization an invalid
+  `g_object_unref(G_OBJECT(...))` cast plus a leak, and borrowed returns
+  took an invalid `g_object_ref_sink`. Their wrappers now capture the
+  hierarchy root's own unref, and every ref taken on them uses the root's
+  own ref function.
+- **Transfer-full GObject in-parameters hand the callee its own reference**
+  (31 sites, e.g. `gtk_column_view_new`'s model): the callee consumed the
+  wrapper's only reference while the finalizer dropped it again.
+- **Borrowed GObject returns take `g_object_ref`, not `g_object_ref_sink`**
+  (411 sites): on a floating object, `ref_sink` *claims* the float instead
+  of adding a reference, so the wrapper's finalizer would destroy an object
+  its real owner still holds. Constructors now sink **only** for classes
+  descending from `GInitiallyUnowned` — the one family with floating
+  references — instead of trusting GIR transfer annotations
+  (`gsk_fill_node_new` and friends are annotated transfer-none but return
+  owned references).
+- **Borrowed `GBytes` returns take a reference** (6 sites); `Val_GBytes`
+  adopts, so a borrowed pointer was an unbalanced unref.
+- **`gtk_drop_down_get_selected_item` (and 8 sibling `gpointer` getters)
+  return the `option` their `.mli` always promised** — previously a bare
+  custom block where `Some`/`None` was declared, and an exception on NULL.
+  `gtk_expression_evaluate`/`bind` likewise unwrap their *optional*
+  `gpointer` instance argument instead of segfaulting on `Some`.
+- **`Gobject.unref`, `Gobject.ref_` and `Gobject.run_dispose` are exposed**
+  for deliberate teardown in tests and for balancing explicit references.
 
 ### Generator (gir_gen)
 
@@ -70,6 +110,14 @@ covered too.
   signal, enum member or record field, a named target on a property's
   `(nullable)`, `(return-aliases-instance)` on anything but a method — is now a
   parse error rather than a silent no-op.
+- Cross-namespace references now carry whether a record's converter copies
+  (`value_like`), so out-parameter ownership decisions are correct across
+  namespaces; a table of ref-counted fundamentals
+  (`refcounted_fundamentals.ml`) resolves every class through its ancestry;
+  `class_hierarchy.ml` gates constructor sinking on `GInitiallyUnowned`
+  descent. The regenerated tree's `.c` files are byte-identical to generator
+  output again; `docs/dev-notes.md` records the two ML-side divergences that
+  remain.
 
 ## [0.1~preview2] — 2026-06-24
 
