@@ -253,7 +253,6 @@ let type_mappings : (string * Types.type_mapping) list =
        gtk_drop_target_get_value.  Val_GValue_copy takes an owned copy so the
        OCaml value's lifetime is independent of the C caller's storage.
        is_value_type_record = true so that for out-parameters the generator
-      transfer_strategy = Ts_none;
        passes &var (address of the stack GValue) rather than the struct value. *)
     ( "GObject.Value",
       {
