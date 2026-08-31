@@ -479,6 +479,43 @@ let test_array_return_record_elements_copied () =
     "returned array elements are g_boxed_copy'd" true
     (contains code "g_boxed_copy(test_rect_get_type(), &result[i])")
 
+let test_gsize_array_out_param_converts_by_value () =
+  (* Surfaced by the corrected array sweep: Val_gsize is a value macro
+     (Val_long over a cast) missing from the primitive-converter list, so
+     a gsize[4] out-param element was converted as Val_gsize(&out1[i]) —
+     the slot's ADDRESS cast to gsize
+     (gdk_texture_downloader_download_bytes_with_planes's offsets and
+     strides read as garbage). *)
+  let param_type =
+    make_gir_type ~name:"gsize" ~c_type:"gsize*"
+      ~array:
+        (make_gir_array ~fixed_size:4
+           ~element_type:(make_gir_type ~name:"gsize" ~c_type:"gsize" ())
+           ())
+      ()
+  in
+  let meth =
+    make_gir_method ~method_name:"download"
+      ~c_identifier:"gdk_texture_downloader_download" ~return_type:void_type
+      ~parameters:
+        [
+          make_gir_param ~param_name:"offsets" ~param_type
+            ~direction:Gir_gen_lib.Types.Out ~caller_allocates:true ();
+        ]
+      ()
+  in
+  let code =
+    Gir_gen_lib.Generate.C_stub_method.generate_c_method
+      ~ctx:(Helpers.create_test_context ()) ~c_type:"GdkTextureDownloader"
+      meth "TextureDownloader"
+  in
+  Alcotest.(check bool)
+    "gsize elements are converted by value" true
+    (contains code "Val_gsize(out1[i])");
+  Alcotest.(check bool)
+    "never by address" false
+    (contains code "Val_gsize(&out1[i])")
+
 (* ========================================================================= *)
 (* Test Suite *)
 (* ========================================================================= *)
@@ -520,4 +557,6 @@ let tests =
       test_array_return_record_elements_copied;
     Alcotest.test_case "Nullable record out-param never reaches Val_option"
       `Quick test_nullable_record_out_param_never_reaches_val_option;
+    Alcotest.test_case "gsize array elements convert by value" `Quick
+      test_gsize_array_out_param_converts_by_value;
   ]

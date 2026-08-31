@@ -338,6 +338,18 @@ module Array_conv = struct
           || String.equal element_tm.c_to_ml "caml_copy_int32"
           || String.equal element_tm.c_to_ml "caml_copy_int64"
           || String.equal element_tm.c_to_ml "integers_copy_uint64"
+          (* The bounded-integer macros take the VALUE, like Val_int; they
+             were missing from this list, so a gsize array element was
+             converted as Val_gsize(&out1[i]) — the macro cast the slot's
+             ADDRESS to gsize and returned it as the value
+             (gdk_texture_downloader_download_bytes_with_planes's offsets
+             and strides read as garbage). *)
+          || String.equal element_tm.c_to_ml "Val_gsize"
+          || String.equal element_tm.c_to_ml "Val_uint8"
+          || String.equal element_tm.c_to_ml "Val_uint16"
+          || String.equal element_tm.c_to_ml "Val_int16"
+          || String.equal element_tm.c_to_ml "Val_uint32"
+          || String.equal element_tm.c_to_ml "Val_int32_bounded"
         in
         (* Check if element type is an enum or bitfield - these take values, not pointers.
            Use classify_type to handle both same-namespace and cross-namespace types. *)
