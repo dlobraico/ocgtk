@@ -428,6 +428,13 @@ let nullable_ml_to_c_expr ~var ~(gir_type : gir_type) ~(mapping : type_mapping)
         match gir_type with
         | { c_type; _ } when is_string_type c_type ->
             sprintf "String_option_val(%s)" var
+        | { c_type = Some ("gpointer" | "gconstpointer"); _ } ->
+            (* A pointer type spelled without the '*'
+               (gtk_expression_evaluate's this_ parameter is GObject.Object
+               with c:type="gpointer"). Falling through handed the Some
+               block itself to the converter — a segfault the moment a
+               caller passed Some. Mirrors the c_to_ml nullable rule. *)
+            sprintf "Option_val(%s, %s, NULL)" var mapping.ml_to_c
         | { c_type = Some c_type; _ }
           when String.length c_type > 0
                && String.equal

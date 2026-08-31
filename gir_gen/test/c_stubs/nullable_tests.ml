@@ -154,6 +154,32 @@ let test_non_nullable_gpointer_return_is_bare () =
     "with no option" false
     (contains code "Val_option")
 
+let test_nullable_gpointer_param_unwraps_option () =
+  (* The ml->c mirror of the same blindspot: gtk_expression_evaluate's
+     this_ parameter is GObject.Object with c:type="gpointer" and
+     nullable="1". The .mli takes an option, so the stub must Option_val —
+     reading the Some block as a pointer was a segfault the moment a
+     caller passed Some. *)
+  let param_type =
+    make_gir_type ~name:"GObject.Object" ~c_type:"gpointer" ~nullable:true ()
+  in
+  let meth =
+    make_gir_method ~method_name:"evaluate"
+      ~c_identifier:"gtk_expression_evaluate"
+      ~return_type:
+        (make_gir_type ~name:"gboolean" ~c_type:"gboolean" ())
+      ~parameters:[ make_gir_param ~param_name:"this_" ~param_type () ]
+      ()
+  in
+  let code =
+    Gir_gen_lib.Generate.C_stub_method.generate_c_method
+      ~ctx:(Helpers.create_test_context ()) ~c_type:"GtkExpression" meth
+      "Expression"
+  in
+  Alcotest.(check bool)
+    "nullable gpointer in-param unwraps through Option_val" true
+    (contains code "Option_val(arg1, GObject_ext_of_val, NULL)")
+
 (* ========================================================================= *)
 (* Test Suite *)
 (* ========================================================================= *)
@@ -166,6 +192,8 @@ let tests =
       test_nullable_gpointer_return_is_option;
     Alcotest.test_case "Non-nullable gpointer return stays bare" `Quick
       test_non_nullable_gpointer_return_is_bare;
+    Alcotest.test_case "Nullable gpointer in-param unwraps option" `Quick
+      test_nullable_gpointer_param_unwraps_option;
     (* Alcotest.test_case "Nullable object parameter" `Quick *)
     (*   test_nullable_object_param; *)
     Alcotest.test_case "Non-nullable string (no nullable handling)" `Quick
