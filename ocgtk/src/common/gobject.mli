@@ -53,6 +53,23 @@ external same : 'a obj -> 'b obj -> bool = "ml_gobject_same"
 val get_ref_count : 'a obj -> int
 (** Get reference count (for debugging) *)
 
+val unref : 'a obj -> unit
+(** Drop one strong reference from the underlying GObject, immediately.
+
+    UNSAFE unless a reference is genuinely owed: the wrapper's finalizer
+    will still drop its own reference on collection, so calling [unref] on
+    a reference the wrapper owns makes the total one too many — a
+    use-after-free the type checker cannot see. Exists for tests and for
+    balancing an explicit [g_object_ref] taken on the C side. *)
+
+val run_dispose : 'a obj -> unit
+(** [g_object_run_dispose]: release the object's references to other
+    objects NOW, without waiting for the last unref — signals
+    disconnect, children unparent, dispose handlers run. The object stays
+    alive (the wrapper's reference is untouched) but is effectively an
+    empty shell. The deliberate way to test teardown behaviour without
+    fighting the GC over who holds the last reference. *)
+
 (** {2 Type System} *)
 
 module Type : sig

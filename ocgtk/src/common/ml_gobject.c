@@ -63,6 +63,20 @@ CAMLprim value ml_g_object_unref(value obj)
     CAMLreturn(Val_unit);
 }
 
+/* Release the object's references to other objects immediately, without
+ * waiting for the last unref: signals disconnect, children unparent,
+ * dispose handlers run. The wrapper's own reference is untouched. */
+CAMLprim value ml_g_object_run_dispose(value obj)
+{
+    CAMLparam1(obj);
+
+    if (obj == Val_unit || ml_gobject_ext_of_val(obj) == NULL)
+        CAMLreturn(Val_unit);
+
+    g_object_run_dispose(GObject_ext_of_val(obj));
+    CAMLreturn(Val_unit);
+}
+
 CAMLprim value ml_g_object_get_ref_count(value obj)
 {
     CAMLparam1(obj);
