@@ -195,12 +195,13 @@ let generate_c_constructor ~ctx ~c_type ~class_name (ctor : gir_constructor) =
   let var_name = "obj" in
 
   (* GObject constructor returns: sink the reference only when the wrapper
-     must claim it. transfer none/floating (GInitiallyUnowned-derived
-     classes) => the return is floating and ref_sink adopts it; transfer
-     full (plain GObject classes) => the return is already owned and a
-     ref_sink would add a second reference nothing ever drops — the
-     unbounded GdkMemoryTexture leak (score-library-eqr). Mirrors the
-     method path's [generate_ref_sink_stmt]. *)
+     must claim a FLOATING one, which exists exactly for
+     GInitiallyUnowned-derived classes — the ancestry, not the GIR
+     transfer annotation, is what decides. A transfer-none annotation on
+     a plain-GObject constructor is a GIR annotation bug (constructors
+     return new, owned, non-floating references); sinking there added a
+     second reference nothing ever drops — the unbounded GdkMemoryTexture
+     leak (score-library-eqr) — so those adopt the return as owned. *)
   let ref_sink_stmt =
     (* Try to look up the type mapping for the constructor's return type *)
     let dummy_gir_type =
@@ -216,7 +217,19 @@ let generate_c_constructor ~ctx ~c_type ~class_name (ctor : gir_constructor) =
     | Some { transfer_strategy = Types.Ts_gobject; _ } -> (
         match ctor.ctor_return_transfer with
         | Types.TransferNone | Types.TransferFloating ->
-            sprintf "\nif (%s) g_object_ref_sink(%s);" var_name var_name
+            let descends_initially_unowned =
+              match
+                List.find_opt ctx.classes ~f:(fun (c : Types.gir_class) ->
+                    String.equal c.c_type c_type)
+              with
+              | Some cls ->
+                  Class_hierarchy.is_initially_unowned ~classes:ctx.classes
+                    cls
+              | None -> false
+            in
+            if descends_initially_unowned then
+              sprintf "\nif (%s) g_object_ref_sink(%s);" var_name var_name
+            else ""
         | Types.TransferFull | Types.TransferContainer -> "")
     | Some
         {

@@ -420,9 +420,10 @@ and transfer_strategy =
           and container types. The C value is copied or the OCaml runtime
           manages the memory. *)
   | Ts_gobject
-      (** GObject class or interface: emit [g_object_ref_sink(result)] for
-          transfer-none and floating returns so the OCaml finalizer always holds
-          a strong reference. *)
+      (** GObject class or interface: emit [g_object_ref(result)] for
+          transfer-none returns (and [g_object_ref_sink] for explicitly
+          floating ones) so the OCaml finalizer always holds a strong
+          reference of its own. *)
   | Ts_boxed of string
       (** GObject boxed type (record with [glib:get-type]): emit
           [result = g_boxed_copy(<get_type_func>(), result)] for transfer-none

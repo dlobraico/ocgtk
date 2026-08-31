@@ -809,8 +809,23 @@ let contains code needle =
     true
   with Not_found -> false
 
-let ctor_code ~transfer =
+(* Only GInitiallyUnowned-derived classes have floating references, so only
+   they sink — the ancestry, not the GIR transfer annotation, decides.
+   [?parent] shadows the shared context's Widget (parent = None) with one
+   whose parentage the test controls; the real GtkWidget's parent IS
+   GObject.InitiallyUnowned. *)
+let ctor_code ?parent ~transfer () =
   let ctx = create_test_context () in
+  let widget =
+    Type_factory.make_gir_class ~class_name:"Widget" ~c_type:"GtkWidget"
+      ?parent ()
+  in
+  let ctx =
+    {
+      ctx with
+      Gir_gen_lib.Types.classes = widget :: ctx.Gir_gen_lib.Types.classes;
+    }
+  in
   let ctor =
     make_gir_constructor ~ctor_name:"new" ~c_identifier:"gtk_widget_new"
       ~ctor_return_transfer:transfer ()
@@ -820,16 +835,22 @@ let ctor_code ~transfer =
 
 let test_ctor_transfer_none_ref_sinks () =
   Alcotest.(check bool)
-    "transfer-none GObject constructor sinks the floating ref" true
+    "transfer-none constructor of a GInitiallyUnowned class sinks the \
+     floating ref"
+    true
     (contains
-       (ctor_code ~transfer:Gir_gen_lib.Types.TransferNone)
+       (ctor_code ~parent:"GObject.InitiallyUnowned"
+          ~transfer:Gir_gen_lib.Types.TransferNone ())
        "g_object_ref_sink")
 
 let test_ctor_transfer_floating_ref_sinks () =
   Alcotest.(check bool)
-    "floating GObject constructor sinks the floating ref" true
+    "floating constructor of a GInitiallyUnowned class sinks the floating \
+     ref"
+    true
     (contains
-       (ctor_code ~transfer:Gir_gen_lib.Types.TransferFloating)
+       (ctor_code ~parent:"GObject.InitiallyUnowned"
+          ~transfer:Gir_gen_lib.Types.TransferFloating ())
        "g_object_ref_sink")
 
 let test_ctor_transfer_full_no_ref_sink () =
@@ -838,7 +859,20 @@ let test_ctor_transfer_full_no_ref_sink () =
      sink would leak)"
     false
     (contains
-       (ctor_code ~transfer:Gir_gen_lib.Types.TransferFull)
+       (ctor_code ~parent:"GObject.InitiallyUnowned"
+          ~transfer:Gir_gen_lib.Types.TransferFull ())
+       "g_object_ref_sink")
+
+let test_ctor_non_initially_unowned_never_sinks () =
+  (* A transfer-none annotation on a plain-GObject constructor is a GIR
+     annotation bug — the return is a new, owned, non-floating reference.
+     Sinking it added a second reference nothing ever drops (the 9 stray
+     sinks, most in dead files). The ancestry rule adopts it instead. *)
+  Alcotest.(check bool)
+    "transfer-none constructor of a plain GObject class does not sink" false
+    (contains
+       (ctor_code ~parent:"GObject.Object"
+          ~transfer:Gir_gen_lib.Types.TransferNone ())
        "g_object_ref_sink")
 
 (* score-library-eqr follow-up: a transfer-full GObject IN-parameter is
@@ -1278,13 +1312,19 @@ let bare_gobject_return_code ~name ~transfer =
 let test_bare_gobject_transfer_none_return_refs () =
   List.iter
     (fun name ->
+      let code =
+        bare_gobject_return_code ~name ~transfer:Gir_gen_lib.Types.TransferNone
+      in
       Alcotest.(check bool)
-        (Printf.sprintf "borrowed %s return takes a reference" name)
+        (Printf.sprintf "borrowed %s return takes a plain reference" name)
         true
-        (contains
-           (bare_gobject_return_code ~name
-              ~transfer:Gir_gen_lib.Types.TransferNone)
-           "g_object_ref_sink(result)"))
+        (contains code "g_object_ref(result)");
+      (* ref_sink on a borrowed pointer would CLAIM a float its real owner
+         still holds (task-14 re-review N2). *)
+      Alcotest.(check bool)
+        (Printf.sprintf "borrowed %s return never ref_sinks" name)
+        false
+        (contains code "g_object_ref_sink"))
     [ "GObject.Object"; "GObject.InitiallyUnowned" ]
 
 let test_bare_gobject_transfer_full_return_plain () =
@@ -1293,7 +1333,7 @@ let test_bare_gobject_transfer_full_return_plain () =
     (contains
        (bare_gobject_return_code ~name:"GObject.Object"
           ~transfer:Gir_gen_lib.Types.TransferFull)
-       "g_object_ref_sink")
+       "g_object_ref")
 
 (* gtk_builder_get_objects: the list twin of the above. Its elements are bare
    GObject.Objects and are borrowed (transfer-ownership="container", "this
@@ -1445,6 +1485,8 @@ let tests =
       test_ctor_transfer_floating_ref_sinks;
     Alcotest.test_case "Ctor transfer-full omits ref_sink" `Quick
       test_ctor_transfer_full_no_ref_sink;
+    Alcotest.test_case "Ctor of a non-GInitiallyUnowned class never sinks"
+      `Quick test_ctor_non_initially_unowned_never_sinks;
     Alcotest.test_case "Transfer-full GObject param gets its own ref" `Quick
       test_transfer_full_gobject_param_gets_own_ref;
     Alcotest.test_case "Transfer-none GObject param passed plainly" `Quick

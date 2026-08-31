@@ -283,7 +283,16 @@ let generate_ref_sink_stmt ~transfer_ownership (mapping : Types.type_mapping) =
   match mapping.transfer_strategy with
   | Types.Ts_gobject -> (
       match transfer_ownership with
-      | Types.TransferNone | Types.TransferFloating ->
+      | Types.TransferNone ->
+          (* Borrowed return: take a plain reference. g_object_ref_sink
+             differs only on a floating object, and there it CLAIMS the
+             float instead of adding a reference — the wrapper's finalizer
+             would then destroy an object its real owner still points at.
+             g_object_ref is correct by construction (task-14 re-review
+             N2). *)
+          "\nif (result) g_object_ref(result);"
+      | Types.TransferFloating ->
+          (* Explicitly floating return: the sink is the point. *)
           "\nif (result) g_object_ref_sink(result);"
       | Types.TransferFull | Types.TransferContainer -> "")
   | Types.Ts_boxed get_type_func -> (

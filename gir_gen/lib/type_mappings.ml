@@ -283,9 +283,10 @@ let type_mappings : (string * Types.type_mapping) list =
         layer2_class = None;
         c_type = "GInitiallyUnowned*";
         is_value_type_record = false;
-        (* Ts_gobject for the reason above; g_object_ref_sink is also the
-           right primitive here specifically, since a GInitiallyUnowned that
-           has not been sunk yet is the case it exists for. *)
+        (* Ts_gobject for the reason above. Borrowed returns take a plain
+           g_object_ref like every other GObject — ref_sink on a borrowed
+           pointer would claim a float its real owner still holds; only
+           constructors of GInitiallyUnowned-derived classes sink. *)
         transfer_strategy = Ts_gobject;
       } );
     (* GLib.List - GList* container type, elements resolved at generation time
